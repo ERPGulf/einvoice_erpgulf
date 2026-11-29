@@ -17,18 +17,18 @@ def _deliveries(settings):
 def update_webhook_logs():
     """Scheduler: refresh the webhook delivery log of every enabled row."""
     rows = frappe.get_all(
-        "E-Invoice Provider Settings",
+        "E-Invoice Settings",
         filters={"enabled": 1, "webhook_uuid": ["is", "set"]},
         fields=["name", "company"],
     )
     for row in rows:
         try:
-            _deliveries(frappe.get_doc("E-Invoice Provider Settings", row.name))
+            _deliveries(frappe.get_doc("E-Invoice Settings", row.name))
         except Exception:
             frappe.log_error(frappe.get_traceback(), f"Webhook Log Update Failed - {row.company}")
 
 
-# ---- buttons on E-Invoice Provider Settings ----
+# ---- buttons on E-Invoice Settings ----
 @frappe.whitelist()
 def register_webhook(company: str = None, provider_settings: str = None):
     """Subscribe Webhook. Needs write permission."""

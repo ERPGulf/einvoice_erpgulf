@@ -70,7 +70,7 @@ class SuntechAdapter(BaseAdapter):
         """Base URL may be entered with or without /api/v1."""
         base = (self.get_base_url() or "").strip().rstrip("/")
         if not base:
-            frappe.throw(_("Please enter Base URL on E-Invoice Provider Settings."))
+            frappe.throw(_("Please enter Base URL on E-Invoice Settings."))
         if not base.endswith("/api/v1"):
             base = f"{base}/api/v1"
         return base
@@ -79,7 +79,7 @@ class SuntechAdapter(BaseAdapter):
         client_id = (self.settings.client_id or "").strip()
         client_secret = (self.settings.get_password("client_secret", raise_exception=False) or "").strip()
         if not client_id or not client_secret:
-            frappe.throw(_("Please enter Client ID and Client Secret on E-Invoice Provider Settings."))
+            frappe.throw(_("Please enter Client ID and Client Secret on E-Invoice Settings."))
         return {"client_id": client_id, "client_secret": client_secret}
 
     def _token_response(self):
@@ -313,7 +313,7 @@ class SuntechAdapter(BaseAdapter):
         tin, _scheme = _endpoint(self.settings.participant_id)
         if not (tin.isdigit() and len(tin) == 10):
             frappe.throw(
-                _("Participant ID (Peppol) on E-Invoice Provider Settings {0} must be your 10-digit "
+                _("Participant ID (Peppol) on E-Invoice Settings {0} must be your 10-digit "
                   "TIN (e.g. 1354276574), not '{1}'.").format(self.settings.name, self.settings.participant_id)
             )
 
@@ -322,7 +322,7 @@ class SuntechAdapter(BaseAdapter):
             # TRN registered with Suntech (settings row), else the Company's Tax ID
             self.settings.get("trn") or doc.get("company_tax_id") or company.tax_id,
             self.settings.participant_id,
-            _("E-Invoice Provider Settings (Participant ID)"),
+            _("E-Invoice Settings (Participant ID)"),
         )
         party.update(_address_block(address))
         self._add_legal_registration(party, company, required=is_seller)
@@ -775,12 +775,12 @@ def _verify_suntech_jwt(token):
     import jwt
 
     rows = frappe.get_all(
-        "E-Invoice Provider Settings",
+        "E-Invoice Settings",
         filters={"provider": SUNTECH_PROVIDER_NAME, "enabled": 1},
         pluck="name",
     )
     for name in rows:
-        settings = frappe.get_doc("E-Invoice Provider Settings", name)
+        settings = frappe.get_doc("E-Invoice Settings", name)
         secret = settings.get_password("webhook_secret", raise_exception=False)
         if not secret:
             continue

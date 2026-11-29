@@ -190,21 +190,18 @@ frappe.ui.form.on("Sales Invoice", {
 
 function toggle_return_against_field(frm) {
     if (!frm.doc.company) {
-        frm.set_df_property("custom_return_against_for_zatca", "hidden", 1);
+        frm.set_df_property("custom_return_against_for_einvoice", "hidden", 1);
         return;
     }
 
-    frappe.db.get_value(
-        "Company",
-        frm.doc.company,
-        "custom_allow_creditnote_without_original_invoice_in_the_system"
-    ).then((r) => {
-        const show_field =
-            frm.doc.is_return == 1 &&
-            cint(r.message.custom_allow_creditnote_without_original_invoice_in_the_system) == 1;
+    frappe.xcall(
+        "einvoice_erpgulf.core.provider_settings.allows_credit_note_without_original",
+        { company: frm.doc.company }
+    ).then((allowed) => {
+        const show_field = frm.doc.is_return == 1 && Boolean(allowed);
 
         frm.set_df_property(
-            "custom_return_against_for_zatca",
+            "custom_return_against_for_einvoice",
             "hidden",
             !show_field
         );

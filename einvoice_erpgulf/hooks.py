@@ -40,7 +40,7 @@ einvoice_countries = {
 # =====================================================================
 # Grouped by ISO country code. Inside each country: the provider name
 # exactly as it must appear in the dropdowns (Company > E-Invoice
-# Provider and E-Invoice Provider Settings > Provider) -> the adapter
+# Provider and E-Invoice Settings > Provider) -> the adapter
 # class that talks to that provider's API.
 #
 # A provider is selectable only if it is listed here; Company and
@@ -106,8 +106,9 @@ doctype_js = {
         "public/js/tooltip_pos.js",
         "public/js/badges_purchase.js",
     ],
-    "E-Invoice Provider Settings": "public/js/e_invoice_provider_settings.js",
+    "E-Invoice Settings": "public/js/e_invoice_settings.js",
     "Supplier": "public/js/marmin_party.js",
+    "Company": "public/js/company.js",
 }
 doctype_list_js = {
     "Sales Invoice": "public/js/bulk_submit.js",
@@ -119,9 +120,6 @@ doctype_list_js = {
 # Document events
 # =====================================================================
 doc_events = {
-    "Company": {
-        "validate": "einvoice_erpgulf.core.validation.validate_company_provider",
-    },
     "Sales Invoice": {
         "on_submit": "einvoice_erpgulf.core.submit_sales.generate_and_send_einvoice",
         "before_submit": "einvoice_erpgulf.core.validation.validate_accredited_service_provider",

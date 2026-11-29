@@ -10,6 +10,8 @@
         "company",
         "provider",
         "enabled",
+        "use_for_submission",
+        "allow_credit_note_without_original",
         "auth_type",
         "column_break_trrs",
         "trn",
@@ -65,11 +67,27 @@
         },
         {
             "default": "0",
-            "description": "One row per company can be enabled at a time. Enabling this one writes it as the active provider on E-Invoice Settings.",
+            "description": "Credentials on this row are valid and can be used (test connection, webhooks). Tick Use for Submission to send invoices through it.",
             "fieldname": "enabled",
             "fieldtype": "Check",
             "in_list_view": 1,
             "label": "Enabled"
+        },
+        {
+            "default": "0",
+            "depends_on": "enabled",
+            "description": "Invoices of this company are sent through this row. Only one row per company can have this ticked. If no row is ticked, e-invoicing is off for the company.",
+            "fieldname": "use_for_submission",
+            "fieldtype": "Check",
+            "in_list_view": 1,
+            "label": "Use for Submission"
+        },
+        {
+            "default": "0",
+            "description": "Lets a Sales Invoice return reference an original invoice that was not created in ERPNext.",
+            "fieldname": "allow_credit_note_without_original",
+            "fieldtype": "Check",
+            "label": "Allow Credit Note without Original Invoice in the System"
         },
         {
             "description": "Set automatically for the chosen Provider. Not picked by hand.",
@@ -299,10 +317,10 @@
     "grid_page_length": 50,
     "index_web_pages_for_search": 1,
     "links": [],
-    "modified": "2026-11-19 12:00:00.000000",
+    "modified": "2026-11-30 12:00:00.000000",
     "modified_by": "Administrator",
     "module": "E-Invoice",
-    "name": "E-Invoice Provider Settings",
+    "name": "E-Invoice Settings",
     "naming_rule": "By fieldname",
     "owner": "Administrator",
     "permissions": [
