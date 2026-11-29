@@ -1,7 +1,7 @@
 {
- "app": "erpnext",
+ "app": "einvoice_erpgulf",
  "charts": [],
- "content": "[{\"id\":\"Nxhp0r91R1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>E-Invoicing Dashboard &amp; Reports</b></span>\",\"col\":12}},{\"id\":\"lHwMOZy6Wb\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Detailed Dashboard\",\"col\":3}},{\"id\":\"1HX0Pt085v\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"New Sales Invoice\",\"col\":4}},{\"id\":\"_JZBBtg-WX\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"New Purchase Invoice\",\"col\":4}},{\"id\":\"b-O49yl_Us\",\"type\":\"card\",\"data\":{\"card_name\":\"E-Invoice Status Reports\",\"col\":5}},{\"id\":\"UOgFJ3vHbK\",\"type\":\"card\",\"data\":{\"card_name\":\"Integration\",\"col\":4}}]",
+ "content": "[{\"id\": \"einv000001\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Failed / Rejected\", \"col\": 3}}, {\"id\": \"einv000002\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Awaiting FTA Status\", \"col\": 3}}, {\"id\": \"einv000003\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Not Submitted\", \"col\": 3}}, {\"id\": \"einv000004\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Reported This Month\", \"col\": 3}}, {\"id\": \"einv000005\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"einv000006\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Shortcuts</b></span>\", \"col\": 12}}, {\"id\": \"einv000007\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Provider Settings\", \"col\": 3}}, {\"id\": \"einv000008\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Dashboard\", \"col\": 3}}, {\"id\": \"einv000009\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Failed Sales Invoices\", \"col\": 3}}, {\"id\": \"einv000010\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Incoming Invoices\", \"col\": 3}}, {\"id\": \"einv000011\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"einv000012\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reports and Masters</b></span>\", \"col\": 12}}, {\"id\": \"einv000013\", \"type\": \"card\", \"data\": {\"card_name\": \"Invoices\", \"col\": 3}}, {\"id\": \"einv000014\", \"type\": \"card\", \"data\": {\"card_name\": \"Reports\", \"col\": 3}}, {\"id\": \"einv000015\", \"type\": \"card\", \"data\": {\"card_name\": \"Logs\", \"col\": 3}}, {\"id\": \"einv000016\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup & Masters\", \"col\": 3}}]",
  "creation": "2026-04-12 18:09:21.611339",
  "custom_blocks": [],
  "docstatus": 0,
@@ -18,8 +18,8 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Integration",
-   "link_count": 1,
+   "label": "Invoices",
+   "link_count": 3,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -27,9 +27,9 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "E-Invoice Setup - Company",
+   "label": "Sales Invoice",
    "link_count": 0,
-   "link_to": "Company",
+   "link_to": "Sales Invoice",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -37,47 +37,9 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "E-Invoice Status Reports",
-   "link_count": 2,
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 1,
-   "label": "E-Invoice Purchase Status Report",
+   "label": "Purchase Invoice",
    "link_count": 0,
-   "link_to": "E-Invoice Purchase Status Report",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 1,
-   "label": "E-Invoice Sales Status Report",
-   "link_count": 0,
-   "link_to": "E-Invoice Sales Status Report",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "E-Invoice Doctypes",
-   "link_count": 0,
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "E-Invoice Webhook Log",
-   "link_count": 0,
-   "link_to": "E-Invoice Webhook Log",
+   "link_to": "Purchase Invoice",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -85,7 +47,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "E-Invoice Incoming Invoice",
+   "label": "Incoming Invoices",
    "link_count": 0,
    "link_to": "E-Invoice Incoming Invoice",
    "link_type": "DocType",
@@ -95,34 +57,177 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "E-Invoice Success Log",
+   "label": "Reports",
+   "link_count": 3,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Sales Status Report",
+   "link_count": 0,
+   "link_to": "E-Invoice Sales Status Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Purchase Status Report",
+   "link_count": 0,
+   "link_to": "E-Invoice Purchase Status Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "E-Invoice Dashboard",
+   "link_count": 0,
+   "link_to": "e-invoice-dashboard",
+   "link_type": "Page",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Logs",
+   "link_count": 2,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Success Log",
    "link_count": 0,
    "link_to": "E-Invoice Success Log",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Webhook Log",
+   "link_count": 0,
+   "link_to": "E-Invoice Webhook Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Setup & Masters",
+   "link_count": 7,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Provider Settings",
+   "link_count": 0,
+   "link_to": "E-Invoice Provider Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Company",
+   "link_count": 0,
+   "link_to": "Company",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Customer",
+   "link_count": 0,
+   "link_to": "Customer",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Supplier",
+   "link_count": 0,
+   "link_to": "Supplier",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Item",
+   "link_count": 0,
+   "link_to": "Item",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Item Tax Template",
+   "link_count": 0,
+   "link_to": "Item Tax Template",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Mode of Payment",
+   "link_count": 0,
+   "link_to": "Mode of Payment",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   }
  ],
- "modified": "2026-07-15 12:09:48.833589",
+ "modified": "2026-11-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "E-Invoice",
  "name": "E-Invoice",
- "number_cards": [],
- "owner": "Administrator",
- "parent_page": "ERPNext Settings",
- "public": 1,
- "quick_lists": [
+ "number_cards": [
   {
-   "document_type": "Sales Invoice",
-   "label": "New Sales Invoice",
-   "quick_list_filter": "[[\"Sales Invoice\",\"custom_reporting_status\",\"like\",\"%reported%\"]]"
+   "label": "Failed / Rejected",
+   "number_card_name": "E-Invoice Failed Sales Invoices"
   },
   {
-   "document_type": "Purchase Invoice",
-   "label": "New Purchase Invoice",
-   "quick_list_filter": "[[\"Purchase Invoice\",\"custom_reporting_status\",\"like\",\"%reported%\"]]"
+   "label": "Awaiting FTA Status",
+   "number_card_name": "E-Invoice Awaiting Status"
+  },
+  {
+   "label": "Not Submitted",
+   "number_card_name": "E-Invoice Not Submitted"
+  },
+  {
+   "label": "Reported This Month",
+   "number_card_name": "E-Invoice Reported This Month"
   }
  ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
  "restrict_to_domain": "",
  "roles": [],
  "sequence_id": 5.0,
@@ -130,9 +235,32 @@
   {
    "color": "Grey",
    "doc_view": "List",
-   "label": "Detailed Dashboard",
+   "label": "Provider Settings",
+   "link_to": "E-Invoice Provider Settings",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "Dashboard",
    "link_to": "e-invoice-dashboard",
    "type": "Page"
+  },
+  {
+   "color": "Red",
+   "doc_view": "List",
+   "format": "{} Failed",
+   "label": "Failed Sales Invoices",
+   "link_to": "Sales Invoice",
+   "stats_filter": "[[\"Sales Invoice\", \"docstatus\", \"=\", 1], [\"Sales Invoice\", \"custom_reporting_status\", \"in\", [\"failed\", \"rejected\"]]]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Incoming Invoices",
+   "link_to": "E-Invoice Incoming Invoice",
+   "type": "DocType"
   }
  ],
  "title": "E-Invoice",
