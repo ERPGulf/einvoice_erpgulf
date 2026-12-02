@@ -112,14 +112,11 @@ doctype_js = {
         "public/js/einvoice_common.js",
         "public/js/sales_invoice.js",
         "public/js/tooltip.js",
-        "public/js/badge_sales.js",
-        
     ],
     "Purchase Invoice": [
         "public/js/einvoice_common.js",
         "public/js/purchase.js",
         "public/js/tooltip_pos.js",
-        "public/js/badges_purchase.js",
     ],
     "E-Invoice Settings": "public/js/e_invoice_settings.js",
     "Supplier": "public/js/marmin_party.js",

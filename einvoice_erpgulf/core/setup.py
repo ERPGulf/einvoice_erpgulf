@@ -202,7 +202,8 @@ _INVOICE_MOVES = {
 	"custom_einvoice_status": "e_inv_status",
 	"custom_reporting_status": "e_inv_reporting_status",
 	"custom_document_id": "e_inv_document_id",
-	"custom_einvoice_status_notification": "e_inv_status_ribbon",
+	# The status ribbon is dropped: the sidebar status strip replaces it.
+	"custom_einvoice_status_notification": None,
 	"custom_vat_category": "e_inv_vat_category",
 	"custom_invoice_note": "e_inv_note",
 	"custom_invoice_transaction_type_code": "e_inv_transaction_type",

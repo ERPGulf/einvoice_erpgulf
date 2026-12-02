@@ -238,14 +238,6 @@ CUSTOM_FIELDS = {
 	"Sales Invoice": [
 		*status_fields("customer_name"),
 		{
-			"fieldname": "e_inv_status_ribbon",
-			"label": "E-Invoice Status Ribbon",
-			"fieldtype": "HTML",
-			"insert_after": "column_break_14",
-			"allow_on_submit": 1,
-			"no_copy": 1,
-		},
-		{
 			"fieldname": "e_inv_skip_credit_note_validation",
 			"label": "Skip Validation for Credit Note",
 			"fieldtype": "Check",
@@ -280,16 +272,10 @@ CUSTOM_FIELDS = {
 	"Purchase Invoice": [
 		*status_fields("supplier_name"),
 		{
-			"fieldname": "e_inv_status_ribbon",
-			"label": "E-Invoice Status Ribbon",
-			"fieldtype": "HTML",
-			"insert_after": "column_break1",
-		},
-		{
 			"fieldname": "e_inv_submit_to_authority",
 			"label": "Submit to Tax Authority",
 			"fieldtype": "Check",
-			"insert_after": "e_inv_status_ribbon",
+			"insert_after": "column_break1",
 			"allow_on_submit": 1,
 		},
 		*invoice_section("Purchase Invoice"),
