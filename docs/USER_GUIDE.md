@@ -98,10 +98,9 @@ Hover the small info icon next to each field for a one-line explanation; clickin
    - **E-Invoice Status**: *Success* (ASP accepted) or *Not Submitted* (ASP rejected or unreachable).
    - **Reporting Status**: *pending* right after submit, then *reported*, *rejected* or *failed* from the FTA.
    - **Document ID**: the ASP's reference; needed for every later status check.
-   - **Submit Response** / **Document Status Response**: raw replies, for support.
    - A status badge image: *Pending*, *Reported*, *Not Reported* or *Failed*.
 4. The XML and PDF returned by the FTA are attached to the invoice, immediately for Flick and Marmin, and within five minutes for Suntech (whose documents are generated after reporting).
-5. A row is written to **E-Invoice Success Log** for every accepted submission.
+5. The invoice's **E-Invoice Submission Log** (under the invoice's *Connections* tab) holds the ASP's raw replies (*Submit Response*, *Document Status Response*) and links to the XML and PDF. There is one log per invoice, written for failed submissions too.
 
 ### 2.3 Buttons on a submitted invoice
 
@@ -161,12 +160,12 @@ To turn them into Purchase Invoices: open **Purchase Invoice → New**, *Get Ite
 
 | DocType | What it holds |
 | --- | --- |
-| E-Invoice Success Log | One row per accepted submission: document ID, invoice, statuses, raw response |
+| E-Invoice Submission Log | One row per e-invoiced Sales / Purchase Invoice: document ID, statuses, the latest raw replies, and the XML and PDF |
 | E-Invoice Webhook Log | One row per webhook delivery: event, document ID, status, raw body |
 | E-Invoice Incoming Invoice | Supplier invoices received through the FTA channel, with the original JSON and import status |
 | Error Log (Frappe) | Every failed call, with the full traceback. Titles start with *E-Invoice …* or the ASP name |
 
-For support, send the invoice name, its *Submit Response* or *Document Status Response*, and the matching Error Log entry.
+For support, send the invoice name, the *Submit Response* or *Document Status Response* from its E-Invoice Submission Log, and the matching Error Log entry.
 
 ---
 

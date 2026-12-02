@@ -23,6 +23,7 @@ from einvoice_erpgulf.countries.ae.profile import (
     uom_to_unece_table,
     vat_category_code as _vat_category_code,
 )
+from einvoice_erpgulf.core.submission_log import get_submit_response
 
 FYNAMICS_PROVIDER_NAME = "Fynamics Techno Solutions FZCO"
 FYNAMICS_TIMEOUT = 60
@@ -747,9 +748,10 @@ class FynamicsAdapter(BaseAdapter):
     # -------------------------------------------------------------- status
     def _document_id(self, doc):
         document_id = doc.get("custom_document_id")
-        if not document_id and doc.get("custom_submit_response"):
+        submit_response = get_submit_response(doc)
+        if not document_id and submit_response:
             try:
-                document_id = _find_uuid(json.loads(doc.custom_submit_response))
+                document_id = _find_uuid(json.loads(submit_response))
             except Exception:
                 document_id = None
         if not document_id:
