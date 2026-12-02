@@ -112,7 +112,7 @@ class ACubeAdapter(BaseAdapter):
 		email = (self.settings.username or "").strip()
 		password = (self.settings.get_password("password", raise_exception=False) or "").strip()
 		if not email or not password:
-			frappe.throw(_("Enter the A-Cube Username (email) and Password on E-Invoice Provider Settings."))
+			frappe.throw(_("Enter the A-Cube Username (email) and Password on E-Invoice Settings."))
 
 		r = requests.post(
 			LOGIN_URL,
@@ -558,7 +558,7 @@ class ACubeAdapter(BaseAdapter):
 # ============================================================== webhook
 def _ae_settings_rows():
 	rows = frappe.get_all(
-		"E-Invoice Provider Settings",
+		"E-Invoice Settings",
 		filters={"provider": PROVIDER, "enabled": 1},
 		fields=["name", "base_url", "base_url_override"],
 	)
@@ -570,7 +570,7 @@ def _token_matches(token):
 	if not token:
 		return False
 	for name in _ae_settings_rows():
-		secret = _secret_of(frappe.get_doc("E-Invoice Provider Settings", name))
+		secret = _secret_of(frappe.get_doc("E-Invoice Settings", name))
 		if secret and hmac.compare_digest(secret, token):
 			return True
 	return False
@@ -661,7 +661,7 @@ def _import_incoming_document(document_id, data):
 	xml = None
 	for row in _ae_settings_rows():
 		try:
-			xml = ACubeAdapter(frappe.get_doc("E-Invoice Provider Settings", row)).fetch_incoming_xml(
+			xml = ACubeAdapter(frappe.get_doc("E-Invoice Settings", row)).fetch_incoming_xml(
 				document_id, document_type
 			)
 			break

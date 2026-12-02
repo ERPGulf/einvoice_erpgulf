@@ -26,12 +26,12 @@ Test data used below (adjust to what your ASP sandbox accepts):
 | 1.1 | App installed | Awesome bar → type *E-Invoice* | The workspace opens with the *Detailed Dashboard* shortcut and the two status reports |
 | 1.2 | Custom fields present | Open any Sales Invoice | A *UAE E-Invoicing* section exists with *E-Invoice Status*, *Reporting Status*, *Document ID*, *VAT Category*, *Invoice Transaction Type Code*, *Credit Note Reason Code* |
 | 1.3 | Scheduler on | *System Settings* or `bench --site <site> scheduler status` | Scheduler is enabled (needed for 5-minute status sync) |
-| 1.3b | E-invoicing off does nothing | Company: untick *E-Invoice Enabled*; submit a Sales Invoice | Invoice submits normally; no *E-Invoice Response* dialog, no status fields filled, nothing sent to the ASP |
-| 1.4 | Company without provider is blocked | Company: tick *E-Invoice Enabled*, leave *Accredited Service Providers* empty. Create and submit a Sales Invoice | Submit blocked: "Select an E-Invoice Provider on Test Trading LLC before submitting e-invoices" |
-| 1.5 | Unsupported provider is refused | Company: choose a provider that has no adapter (e.g. *BDO Digital Solutions FZ-LLC*) → Save | Save refused: "No adapter is registered for provider 'BDO Digital Solutions FZ-LLC'. Providers with an adapter: …" (the dropdown still lists every FTA-accredited ASP; only registered ones can be saved). The same message appears if such a provider is used on an E-Invoice Provider Settings row |
-| 1.6 | Settings missing is blocked | Company: choose your real ASP; no Provider Settings yet. Submit a Sales Invoice | Submit blocked: "No enabled E-Invoice Provider Settings found for … under Test Trading LLC" |
-| 1.7 | Create Provider Settings | E-Invoice Provider Settings → New: Company, Provider (same as Company), Enabled, credentials, Base URL (sandbox), Participant ID → Save | Row saves; *Webhook URL* is filled automatically; *Last Test Status* = Never |
-| 1.8 | Duplicate row refused | Create a second row for the same Company + Provider | Save refused: "An E-Invoice Provider Settings row already exists for …" |
+| 1.3b | E-invoicing off does nothing | E-Invoice Settings: untick *Use for Submission* on the company's row; submit a Sales Invoice | Invoice submits normally; no *E-Invoice Response* dialog, no status fields filled, nothing sent to the ASP |
+| 1.4 | Settings row without provider is blocked | E-Invoice Settings: a row with *Enabled* and *Use for Submission* ticked but *Provider* empty. Create and submit a Sales Invoice | Submit blocked: "Select a Provider on E-Invoice Settings … before submitting e-invoices" |
+| 1.5 | Unsupported provider is refused | Company: choose a provider that has no adapter (e.g. *BDO Digital Solutions FZ-LLC*) → Save | Save refused: "No adapter is registered for provider 'BDO Digital Solutions FZ-LLC'. Providers with an adapter: …" (the dropdown still lists every FTA-accredited ASP; only registered ones can be saved). The same message appears if such a provider is used on an E-Invoice Settings row |
+| 1.6 | Settings missing is blocked | Company: choose your real ASP; no Provider Settings yet. Submit a Sales Invoice | Submit blocked: "No enabled E-Invoice Settings found for … under Test Trading LLC" |
+| 1.7 | Create Provider Settings | E-Invoice Settings → New: Company, Provider (same as Company), Enabled, credentials, Base URL (sandbox), Participant ID → Save | Row saves; *Webhook URL* is filled automatically; *Last Test Status* = Never |
+| 1.8 | Duplicate row refused | Create a second row for the same Company + Provider | Save refused: "An E-Invoice Settings row already exists for …" |
 | 1.9 | Verify Token (good) | On the settings row: *E-Invoicing → Verify Token* | *Verify Result* dialog with the ASP's response; *Last Test Status* = Passed, *Last Test On* = now |
 | 1.10 | Verify Token (bad) | Change *Client Secret* to a wrong value, Save, *Verify Token* | *Last Test Status* = Failed; *Last Test Response* shows the ASP's 401/403 body. Restore the secret afterwards |
 | 1.11 | Trailing space | Append a space to *Client ID*, Save, *Verify Token* | Fails with an empty 401 body (documented gotcha). Remove the space |
@@ -88,7 +88,7 @@ Test data used below (adjust to what your ASP sandbox accepts):
 | 4.1 | Return from invoice | On a reported invoice: *Create → Return / Credit Note*; *Credit Note Reason Code* = DL8.61.1.B-Amendment → Submit | Accepted as type 381 with billing reference to the original; positive amounts in the ASP portal |
 | 4.2 | Reason code required | Return without a reason code | Clear message from the app or ASP, no traceback |
 | 4.3 | Partial return | Return 1 of 2 laptops | Accepted; amounts half of the original |
-| 4.4 | Credit note without original | Company: tick *Allow credit-note without original invoice in the system*. New Sales Invoice, *Is Return*, *Return Against For UAE E-invoice* = `INV-OLD-001`, *Skip Validation for Credit Note* ticked, negative qty | ERPNext accepts the return (no "returned items" validation error); ASP accepts with the external reference |
+| 4.4 | Credit note without original | E-Invoice Settings: tick *Allow Credit Note without Original Invoice in the System* on the company's row. New Sales Invoice, *Is Return*, *Return Against For UAE E-invoice* = `INV-OLD-001`, *Skip Validation for Credit Note* ticked, negative qty | ERPNext accepts the return (no "returned items" validation error); ASP accepts with the external reference |
 
 ## 5. Bulk submission
 
@@ -124,7 +124,7 @@ Test data used below (adjust to what your ASP sandbox accepts):
 | 7.4 | Purchase status report | Same for purchases | Same |
 | 7.5 | Webhook logs | *E-Invoice Webhook Log* list | One row per delivery with Event Type, Document ID, Reporting Status, raw body |
 | 7.6 | Scheduler log refresh (Flick) | Wait 2 minutes after a webhook; open the settings row | *Last Webhook Logs Response* updated |
-| 7.7 | Permissions | Log in as an Accounts User (not System Manager) | Can submit invoices and run the reports; cannot open E-Invoice Provider Settings; the logs doctypes are hidden |
+| 7.7 | Permissions | Log in as an Accounts User (not System Manager) | Can submit invoices and run the reports; cannot open E-Invoice Settings; the logs doctypes are hidden |
 
 ## 8. Negative and resilience tests
 
@@ -132,7 +132,7 @@ Test data used below (adjust to what your ASP sandbox accepts):
 | --- | --- | --- | --- |
 | 8.1 | ASP unreachable | Set *Base URL Override* to `https://10.255.255.1` (non-routable), submit an invoice | Submit completes in ERPNext after the timeout; "E-Invoice processing failed: …"; status *Not Submitted*; Error Log entry *E-Invoice Submit Error*. Clear the override |
 | 8.2 | Wrong credentials mid-flight | Break the secret, submit | ASP 401 in *E-Invoice Response*; status *Not Submitted*; *Send Invoice* available after fixing |
-| 8.3 | Disabled row | Untick *Enabled* on the settings row, submit | Blocked: "No enabled E-Invoice Provider Settings found…" |
+| 8.3 | Disabled row | Untick *Enabled* on the settings row, submit | Blocked: "No enabled E-Invoice Settings found…" |
 | 8.4 | Provider switch | Change Company to another ASP that has its own enabled settings row; submit | Goes to the new ASP (check *Submit Response* for its format); old invoices keep their statuses |
 | 8.5 | Unsupported button | On an ASP without PDF download (if any), *Get Document → PDF* | "PDF download is not supported by …", no traceback |
 | 8.6 | Webhook with bad signature (Marmin, Suntech) | POST a dummy body to the listener URL with no signature header (e.g. from a REST client) | 401 "signature verification failed"; Error Log *… Webhook Signature Mismatch* / *Suntech Webhook Auth Failed*; no invoice changed |
@@ -144,8 +144,8 @@ Run this after a developer has added `countries/<cc>/providers/<asp>/adapter.py`
 
 | # | Test | Steps | Expected |
 | --- | --- | --- | --- |
-| 9.1 | Registry | Company: choose the new provider. E-Invoice Provider Settings → New for it → Save | Saves (if it refuses with "No adapter is registered", the `hooks.py` key does not match the dropdown text character for character) |
-| 9.2 | Option added by migrate | After `bench --site <site> migrate`, check the Provider dropdown on the settings row and *Accredited Service Providers* on Company | The new name appears, spelled exactly as the `hooks.py` key, in both; the existing names are still there |
+| 9.1 | Registry | Company: choose the new provider. E-Invoice Settings → New for it → Save | Saves (if it refuses with "No adapter is registered", the `hooks.py` key does not match the dropdown text character for character) |
+| 9.2 | Option added by migrate | After `bench --site <site> migrate`, check the Provider dropdown on the E-Invoice Settings row | The new name appears, spelled exactly as the `hooks.py` key, in both; the existing names are still there |
 | 9.3 | Verify Token | 1.9–1.11 | Same behaviour |
 | 9.4 | Unimplemented optional methods | Press every *E-Invoicing* button and *Get Document → XML/PDF* | Either works or shows "… is not supported by <provider>"; never a traceback |
 | 9.5 | Four document types | 3.2, 4.1, 6.1, 6.3 | All four accepted by the ASP sandbox; Document ID stored each time |
@@ -163,9 +163,9 @@ Run this after a developer has added `countries/<cc>/profile.py`, its `fixtures/
 
 | # | Test | Steps | Expected |
 | --- | --- | --- | --- |
-| 10.1 | Profile resolves | Create the Company with the new Country, save | Saves. Company → E-Invoicing tab is present |
+| 10.1 | Profile resolves | Create the Company with the new Country, save; open E-Invoice Settings → New and pick the Company | Saves. The Provider dropdown lists the country's providers |
 | 10.2 | Country fields installed | `bench --site <site> migrate`, then open Address, Customer, Supplier, Sales Invoice | The country's own fields appear (e.g. *Governorate* on Address for Oman, *Buyer Reference* on Sales Invoice for Belgium); UAE-only fields (*Emirate*, FZ Beneficiary ID, RCM codes) are **not** added for that country |
-| 10.3 | Labels | Company → E-Invoicing tab | The provider field carries the country's label (*Accredited Service Provider*, *Peppol Access Point*); on a site with two countries the Company label stays the generic *E-Invoice Provider* |
+| 10.3 | Labels | E-Invoice Settings → pick the Company | The Provider field takes the country's label (*Accredited Service Provider*, *Peppol Access Point*) |
 | 10.4 | Provider list per country | Company: pick a provider registered only for another country (e.g. a UAE ASP on a Belgian Company) → Save | Refused: "No adapter is registered for provider … for <country>" |
 | 10.5 | Provider accepted | Company: pick a provider registered under the new country's block → Save; Provider Settings → New → Save | Both save |
 | 10.6 | Identifier rule | Company → Tax ID set to a valid national number; submit a Sales Invoice | The payload / UBL carries the endpoint ID derived per the profile (UAE: 10-digit TIN under 0235; Belgium: 10-digit enterprise number under 0208; Oman: per the OTA constants) — check the attached `…_payload.json` or XML |

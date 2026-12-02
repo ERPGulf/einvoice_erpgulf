@@ -69,7 +69,7 @@ class ACubeAdapter(BaseAdapter):
         email = (self.settings.username or "").strip()
         password = (self.settings.get_password("password", raise_exception=False) or "").strip()
         if not email or not password:
-            frappe.throw(_("Enter the A-Cube Username (email) and Password on E-Invoice Provider Settings."))
+            frappe.throw(_("Enter the A-Cube Username (email) and Password on E-Invoice Settings."))
 
         r = requests.post(
             LOGIN_URL,
@@ -390,7 +390,7 @@ def _apply_outgoing_status(data):
 
 def _acube_settings_rows():
     return frappe.get_all(
-        "E-Invoice Provider Settings",
+        "E-Invoice Settings",
         filters={"provider": PROVIDER, "enabled": 1},
         pluck="name",
     )
@@ -406,7 +406,7 @@ def _import_incoming_document(data):
     document_type = data.get("document_type") or "invoice"
     xml = None
     for row in _acube_settings_rows():
-        settings = frappe.get_doc("E-Invoice Provider Settings", row)
+        settings = frappe.get_doc("E-Invoice Settings", row)
         if "be" not in (settings.base_url_override or settings.base_url or "").split("//")[-1].split(".")[0]:
             continue  # only Belgian A-Cube rows (be / be-sandbox)
         try:

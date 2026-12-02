@@ -13,9 +13,11 @@ einvoice_erpgulf. Order on the bench:
 
 What it does (all inside one transaction):
   1. Creates the Module Def "E-Invoice" owned by einvoice_erpgulf.
-  2. Renames the three UAE DocTypes (tables and rows kept) and moves them,
-     plus E-Invoice Provider Settings, into the new module, so that
-     uninstalling uae_erpgulf no longer deletes them.
+  2. Renames the three UAE DocTypes and E-Invoice Provider Settings (now
+     E-Invoice Settings; tables and rows kept) and moves them into the new
+     module, so that uninstalling uae_erpgulf no longer deletes them. The
+     old Company e-invoicing fields are moved onto E-Invoice Settings by
+     install-app (core/setup.py after_install).
   3. Renames the six custom fields whose names carried "uae" / "fta" (column
      renamed, values kept) and moves every uae_erpgulf Custom Field and
      Property Setter into the new module for the same reason.
@@ -35,8 +37,9 @@ DOCTYPE_RENAMES = {
 	"UAE Incoming Invoices": "E-Invoice Incoming Invoice",
 	"UAE E-Invoice Webhook Logs": "E-Invoice Webhook Log",
 	"UAE E-invoicing success log": "E-Invoice Success Log",
+	"E-Invoice Provider Settings": "E-Invoice Settings",
 }
-MOVE_DOCTYPES = ["E-Invoice Provider Settings", *DOCTYPE_RENAMES.values()]
+MOVE_DOCTYPES = list(DOCTYPE_RENAMES.values())
 
 FIELD_RENAMES = [
 	("Company", "custom_uae_einvoice_enabled", "custom_einvoice_enabled"),
@@ -83,7 +86,7 @@ def _module_def():
 def _doctypes():
 	for old, new in DOCTYPE_RENAMES.items():
 		if frappe.db.exists("DocType", old) and not frappe.db.exists("DocType", new):
-			frappe.rename_doc("DocType", old, new, force=True, ignore_permissions=True)
+			frappe.rename_doc("DocType", old, new, force=True)
 			print(f"DocType {old} -> {new}")
 	for name in MOVE_DOCTYPES:
 		if frappe.db.exists("DocType", name):
@@ -98,7 +101,7 @@ def _custom_fields():
 		old_cf = f"{dt}-{old}"
 		if frappe.db.exists("Custom Field", old_cf) and not frappe.db.exists("Custom Field", f"{dt}-{new}"):
 			frappe.db.set_value("Custom Field", old_cf, "fieldname", new, update_modified=False)
-			frappe.rename_doc("Custom Field", old_cf, f"{dt}-{new}", force=True, ignore_permissions=True)
+			frappe.rename_doc("Custom Field", old_cf, f"{dt}-{new}", force=True)
 			frappe.clear_cache(doctype=dt)
 			rename_field(dt, old, new)  # renames the column, keeps the data
 			print(f"Custom Field {dt}.{old} -> {new}")
@@ -128,7 +131,7 @@ def _desk_objects():
 	for doctype, renames in (("Page", PAGE_RENAMES), ("Report", REPORT_RENAMES), ("Workspace", WORKSPACE_RENAMES)):
 		for old, new in renames.items():
 			if frappe.db.exists(doctype, old) and not frappe.db.exists(doctype, new):
-				frappe.rename_doc(doctype, old, new, force=True, ignore_permissions=True)
+				frappe.rename_doc(doctype, old, new, force=True)
 			if frappe.db.exists(doctype, new):
 				frappe.db.set_value(doctype, new, "module", NEW_MODULE, update_modified=False)
 	# anything else still owned by the old module (e.g. a custom report) follows along

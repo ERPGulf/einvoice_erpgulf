@@ -139,7 +139,7 @@ class MarminAdapter(BaseAdapter):
 
         if not base_url or not client_id or not client_secret:
             frappe.throw(
-                _("Please enter Base URL, Client ID and Client Secret on E-Invoice Provider Settings.")
+                _("Please enter Base URL, Client ID and Client Secret on E-Invoice Settings.")
             )
 
         # HMAC-SHA256(key=client_secret, message=client_id), base64-encoded -
@@ -229,7 +229,7 @@ class MarminAdapter(BaseAdapter):
             frappe.throw(
                 _(
                     "Business Profile ID (stored in Participant ID) is missing on "
-                    "E-Invoice Provider Settings"
+                    "E-Invoice Settings"
                 )
             )
 
@@ -407,7 +407,7 @@ class MarminAdapter(BaseAdapter):
             frappe.throw(
                 _(
                     "Business Profile ID (stored in Participant ID) is missing on "
-                    "E-Invoice Provider Settings"
+                    "E-Invoice Settings"
                 )
             )
 
@@ -461,7 +461,7 @@ class MarminAdapter(BaseAdapter):
             frappe.throw(
                 _(
                     "Business Profile ID (stored in Participant ID) is missing on "
-                    "E-Invoice Provider Settings"
+                    "E-Invoice Settings"
                 )
             )
 
@@ -549,7 +549,7 @@ class MarminAdapter(BaseAdapter):
             frappe.throw(
                 _(
                     "Business Profile ID (stored in Participant ID) is missing on "
-                    "E-Invoice Provider Settings"
+                    "E-Invoice Settings"
                 )
             )
 
@@ -617,7 +617,7 @@ class MarminAdapter(BaseAdapter):
             frappe.throw(
                 _(
                     "Business Profile ID (stored in Participant ID) is missing on "
-                    "E-Invoice Provider Settings"
+                    "E-Invoice Settings"
                 )
             )
 
@@ -898,7 +898,7 @@ class MarminAdapter(BaseAdapter):
             frappe.throw(
                 _(
                     "Participant ID (Business Profile ID) is missing on "
-                    "E-Invoice Provider Settings - Marmin requires it as "
+                    "E-Invoice Settings - Marmin requires it as "
                     "this invoice's accounting_supplier_party.endpoint_id."
                 )
             )
@@ -1150,12 +1150,13 @@ MARMIN_PROVIDER_NAME = "Marmin AI Software Design LLC"
 
 @frappe.whitelist()
 def is_marmin_active():
-    """True if any Company uses Marmin as its Accredited Service Provider.
+    """True if any Company submits through Marmin (E-Invoice Settings).
     Used by public/js/marmin_party.js to show the Marmin Profile ID field
     on Supplier only when Marmin is actually in use."""
     return bool(
         frappe.db.exists(
-            "Company", {"custom_einvoice_provider": MARMIN_PROVIDER_NAME}
+            "E-Invoice Settings",
+            {"provider": MARMIN_PROVIDER_NAME, "enabled": 1, "use_for_submission": 1},
         )
     )
 
@@ -1200,20 +1201,20 @@ def marmin_webhook_listener():
     webhook_event_id = payload.get("webhook_event_id")
 
     settings_name = frappe.db.get_value(
-        "E-Invoice Provider Settings",
+        "E-Invoice Settings",
         {"provider": "Marmin AI Software Design LLC", "participant_id": profile_id},
         "name",
     )
     if not settings_name:
         frappe.log_error(
-            f"No E-Invoice Provider Settings row found for Marmin profile_id "
+            f"No E-Invoice Settings row found for Marmin profile_id "
             f"{profile_id} (webhook_event_id {webhook_event_id})",
             "Marmin Webhook Unknown Profile",
         )
         frappe.local.response["http_status_code"] = 404
         return {"received": False, "error": "unknown profile_id"}
 
-    settings = frappe.get_doc("E-Invoice Provider Settings", settings_name)
+    settings = frappe.get_doc("E-Invoice Settings", settings_name)
     webhook_secret = settings.get_password("webhook_secret")
     received_signature = frappe.request.headers.get(MARMIN_WEBHOOK_SIGNATURE_HEADER)
 

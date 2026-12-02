@@ -1,0 +1,367 @@
+{
+    "actions": [],
+    "allow_rename": 1,
+    "autoname": "field:provider_name",
+    "creation": "2026-09-08 14:49:06.016250",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "field_order": [
+        "settings_tab",
+        "section_general",
+        "provider_name",
+        "company",
+        "provider",
+        "column_break_trrs",
+        "enabled",
+        "use_for_submission",
+        "allow_credit_note_without_original",
+        "section_identity",
+        "trn",
+        "column_break_identity",
+        "participant_id",
+        "section_connection",
+        "auth_type",
+        "base_url",
+        "base_url_override",
+        "column_break_connection",
+        "last_test_status",
+        "last_test_on",
+        "section_credentials",
+        "client_id",
+        "api_key",
+        "username",
+        "certificate",
+        "column_break_credentials",
+        "client_secret",
+        "scope",
+        "api_secret",
+        "password",
+        "private_key",
+        "certificate_passphrase",
+        "webhook_tab",
+        "section_webhook",
+        "webhook_url",
+        "webhook_uuid",
+        "column_break_webhook",
+        "webhook_secret",
+        "diagnostics_tab",
+        "section_diagnostics",
+        "last_access_token",
+        "last_test_response",
+        "last_webhook_subscribe_response",
+        "column_break_wnft",
+        "last_participant_response",
+        "last_webhook_subscription_response",
+        "last_webhook_logs_response"
+    ],
+    "fields": [
+        {
+            "fieldname": "settings_tab",
+            "fieldtype": "Tab Break",
+            "label": "Settings"
+        },
+        {
+            "fieldname": "section_general",
+            "fieldtype": "Section Break",
+            "label": "General"
+        },
+        {
+            "fieldname": "provider_name",
+            "fieldtype": "Data",
+            "label": "Provider Name",
+            "unique": 1
+        },
+        {
+            "fieldname": "company",
+            "fieldtype": "Link",
+            "in_list_view": 1,
+            "label": "Company",
+            "options": "Company",
+            "reqd": 1
+        },
+        {
+            "fieldname": "provider",
+            "fieldtype": "Select",
+            "label": "Provider",
+            "options": "BDO Digital Solutions FZ-LLC\nComarch Middle East FZ LLC\nComplyance Electronics L.L.C\nCovoro AI \u2013 FZCO\nCygnet Digital IT Solutions L.L.C\nDefmacro Software DMCC (ClearTax)\nDeloitte & Touche \u2013 M E\nDP World Digital GCC FZE\nEDICOM Middle East Services\nFlick Network L.L.C\nFynamics Techno Solutions FZCO\nInfinite IT Solutions DMCC\nInformation Dynamics LLC\nInvoiceNow biz \u2013 F.Z.C\nInvoiceQ For Information Technology Limited\nKGRN Chartered Accountants\nMarmin AI Software Design LLC\nMicrovista Technologies LLC\nMoore JFC Consulting LLC\nOrchida Soft Computer Systems LLC\nOxinus Holding Limited\nPagero Gulf FZ-LLC\nSAP Middle East & North Africa LLC\nSkill Quotient Technologies\nSpendconsole FZ LLC\nSunTec (Xelerate) Business Solutions DMCC\nSuntech Business Solutions DMCC\nTally Software Solutions FZCO\nTAXILLA FINOPS 360 \u2013 FZCO\nTaxlabs.ai\nTechventures Information Technology Services\nTronStride FZC"
+        },
+        {
+            "fieldname": "column_break_trrs",
+            "fieldtype": "Column Break"
+        },
+        {
+            "default": "0",
+            "description": "Credentials on this row are valid and can be used (test connection, webhooks). Tick Use for Submission to send invoices through it.",
+            "fieldname": "enabled",
+            "fieldtype": "Check",
+            "in_list_view": 1,
+            "label": "Enabled"
+        },
+        {
+            "default": "0",
+            "depends_on": "enabled",
+            "description": "Invoices of this company are sent through this row. Only one row per company can have this ticked. If no row is ticked, e-invoicing is off for the company.",
+            "fieldname": "use_for_submission",
+            "fieldtype": "Check",
+            "in_list_view": 1,
+            "label": "Use for Submission"
+        },
+        {
+            "default": "0",
+            "description": "Lets a Sales Invoice return reference an original invoice that was not created in ERPNext.",
+            "fieldname": "allow_credit_note_without_original",
+            "fieldtype": "Check",
+            "label": "Allow Credit Note without Original Invoice in the System"
+        },
+        {
+            "fieldname": "section_identity",
+            "fieldtype": "Section Break",
+            "label": "Company Identity",
+            "description": "How the provider knows this company. TRN is the company's tax number; Participant ID is its Peppol ID."
+        },
+        {
+            "fieldname": "trn",
+            "fieldtype": "Data",
+            "label": "TRN"
+        },
+        {
+            "fieldname": "column_break_identity",
+            "fieldtype": "Column Break"
+        },
+        {
+            "description": "e.g. 0235:100xxxxxxxxxxx",
+            "fieldname": "participant_id",
+            "fieldtype": "Data",
+            "label": "Participant ID (Peppol)"
+        },
+        {
+            "fieldname": "section_connection",
+            "fieldtype": "Section Break",
+            "label": "Connection"
+        },
+        {
+            "description": "Set automatically for the chosen Provider. Not picked by hand.",
+            "fieldname": "auth_type",
+            "fieldtype": "Select",
+            "label": "Auth Type",
+            "options": "oauth2\napi_key\nbasic\ncertificate"
+        },
+        {
+            "description": "e.g. https://sb-ae-api.flick.network. Temporary home until this lives in adapter code instead.",
+            "fieldname": "base_url",
+            "fieldtype": "Data",
+            "label": "Base URL"
+        },
+        {
+            "description": "Leave blank. Only for a provider whose URL genuinely differs from the adapter's default \u2014 logs a warning when set.",
+            "fieldname": "base_url_override",
+            "fieldtype": "Data",
+            "label": "Base URL Override"
+        },
+        {
+            "fieldname": "column_break_connection",
+            "fieldtype": "Column Break"
+        },
+        {
+            "default": "Never",
+            "fieldname": "last_test_status",
+            "fieldtype": "Select",
+            "label": "Last Test Status",
+            "options": "Never\nPassed\nFailed",
+            "read_only": 1
+        },
+        {
+            "fieldname": "last_test_on",
+            "fieldtype": "Datetime",
+            "label": "Last Test On",
+            "read_only": 1
+        },
+        {
+            "fieldname": "section_credentials",
+            "fieldtype": "Section Break",
+            "label": "Credentials",
+            "depends_on": "auth_type",
+            "description": "Only the fields for the selected Auth Type are shown."
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"oauth2\"",
+            "fieldname": "client_id",
+            "fieldtype": "Data",
+            "label": "Client ID"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"api_key\"",
+            "fieldname": "api_key",
+            "fieldtype": "Password",
+            "label": "API Key"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"basic\"",
+            "fieldname": "username",
+            "fieldtype": "Data",
+            "label": "Username"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"certificate\"",
+            "fieldname": "certificate",
+            "fieldtype": "Attach",
+            "label": "Certificate"
+        },
+        {
+            "fieldname": "column_break_credentials",
+            "fieldtype": "Column Break"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"oauth2\"",
+            "fieldname": "client_secret",
+            "fieldtype": "Password",
+            "label": "Client Secret"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"oauth2\"",
+            "fieldname": "scope",
+            "fieldtype": "Data",
+            "label": "Scope"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"api_key\"",
+            "fieldname": "api_secret",
+            "fieldtype": "Password",
+            "label": "API Secret"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"basic\"",
+            "fieldname": "password",
+            "fieldtype": "Password",
+            "label": "Password"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"certificate\"",
+            "fieldname": "private_key",
+            "fieldtype": "Password",
+            "label": "Private Key"
+        },
+        {
+            "depends_on": "eval:doc.auth_type==\"certificate\"",
+            "fieldname": "certificate_passphrase",
+            "fieldtype": "Password",
+            "label": "Certificate Passphrase"
+        },
+        {
+            "fieldname": "webhook_tab",
+            "fieldtype": "Tab Break",
+            "label": "Webhook"
+        },
+        {
+            "fieldname": "section_webhook",
+            "fieldtype": "Section Break"
+        },
+        {
+            "fieldname": "webhook_url",
+            "fieldtype": "Data",
+            "label": "Webhook URL"
+        },
+        {
+            "description": "Filled in once the webhook subscription is created with the provider.",
+            "fieldname": "webhook_uuid",
+            "fieldtype": "Data",
+            "label": "Webhook UUID"
+        },
+        {
+            "fieldname": "column_break_webhook",
+            "fieldtype": "Column Break"
+        },
+        {
+            "fieldname": "webhook_secret",
+            "fieldtype": "Password",
+            "label": "Webhook Secret"
+        },
+        {
+            "fieldname": "diagnostics_tab",
+            "fieldtype": "Tab Break",
+            "label": "Diagnostics"
+        },
+        {
+            "fieldname": "section_diagnostics",
+            "fieldtype": "Section Break"
+        },
+        {
+            "fieldname": "last_access_token",
+            "fieldtype": "Small Text",
+            "label": "Last Access Token",
+            "no_copy": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "last_test_response",
+            "fieldtype": "Long Text",
+            "label": "Last Test Response",
+            "no_copy": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "last_webhook_subscribe_response",
+            "fieldtype": "Long Text",
+            "label": "Last Webhook Subscribe Response",
+            "no_copy": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "column_break_wnft",
+            "fieldtype": "Column Break"
+        },
+        {
+            "fieldname": "last_participant_response",
+            "fieldtype": "Long Text",
+            "label": "Last Participant Response",
+            "no_copy": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "last_webhook_subscription_response",
+            "fieldtype": "Long Text",
+            "label": "Last Webhook Subscription Response",
+            "no_copy": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "last_webhook_logs_response",
+            "fieldtype": "Long Text",
+            "label": "Last Webhook Logs Response",
+            "no_copy": 1,
+            "read_only": 1
+        }
+    ],
+    "grid_page_length": 50,
+    "index_web_pages_for_search": 1,
+    "links": [],
+    "modified": "2026-11-30 14:00:00.000000",
+    "modified_by": "Administrator",
+    "module": "E-Invoice",
+    "name": "E-Invoice Settings",
+    "naming_rule": "By fieldname",
+    "owner": "Administrator",
+    "permissions": [
+        {
+            "create": 1,
+            "delete": 1,
+            "email": 1,
+            "export": 1,
+            "print": 1,
+            "read": 1,
+            "report": 1,
+            "role": "System Manager",
+            "share": 1,
+            "write": 1
+        },
+        {
+            "read": 1,
+            "role": "Accounts Manager"
+        }
+    ],
+    "row_format": "Dynamic",
+    "rows_threshold_for_grid_search": 20,
+    "sort_field": "creation",
+    "sort_order": "DESC",
+    "states": []
+}

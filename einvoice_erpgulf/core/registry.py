@@ -12,8 +12,8 @@ Two dicts in hooks.py drive everything:
         "BE": {...},
     }
 
-The Company's ``country`` picks the profile; the Company's
-``custom_einvoice_provider`` picks the adapter from that country's list.
+The Company's ``country`` picks the profile; the Provider on the company's
+E-Invoice Settings row picks the adapter from that country's list.
 Adding a country is a profile class plus one line in einvoice_countries;
 adding a provider is an adapter class plus one line under its country.
 Adapters live in countries/<cc>/providers/<asp>/; a country never imports
@@ -23,9 +23,7 @@ another country's adapter.
 import frappe
 from frappe import _
 
-COMPANY_PROVIDER_FIELD = "custom_einvoice_provider"
-COMPANY_ENABLED_FIELD = "custom_einvoice_enabled"
-SETTINGS_DOCTYPE = "E-Invoice Provider Settings"
+SETTINGS_DOCTYPE = "E-Invoice Settings"
 
 
 # ---------------------------------------------------------------- hooks plumbing
@@ -107,6 +105,9 @@ def get_ui_labels(company: str):
 	try:
 		return get_profile(company).ui_labels()
 	except Exception:
+		# A company in a country without a profile: no labels, and no popup
+		# from the frappe.throw inside get_profile_for_country.
+		frappe.clear_last_message()
 		return {}
 
 
@@ -152,7 +153,7 @@ def assert_provider_registered(provider, company=None, country_code=None):
 
 
 def get_adapter(settings):
-	"""settings: an E-Invoice Provider Settings doc. Returns an adapter
+	"""settings: an E-Invoice Settings doc. Returns an adapter
 	instance bound to that row and to the company's country profile."""
 	profile = get_profile(settings.company)
 	dotted_path = _providers().get(profile.country_code, {}).get(settings.provider)
@@ -181,23 +182,14 @@ def sync_provider_options():
 	"""Make every provider registered in hooks.py selectable.
 
 	Runs after install and after migrate. Appends any registered provider
-	name missing from the Company provider field's options (a Custom Field
-	owned by this app) and from the Provider field on E-Invoice Provider
-	Settings (via a Property Setter, so the DocType JSON is untouched).
+	name missing from the Provider field on E-Invoice Settings (via a
+	Property Setter, so the DocType JSON is untouched).
 	Existing options are never removed, so a country's full official list
 	stays. Adding a provider is the adapter folder, the hooks.py line, and
 	bench migrate."""
 	names = registered_providers()
 	if not names:
 		return
-
-	cf_name = frappe.db.get_value("Custom Field", {"dt": "Company", "fieldname": COMPANY_PROVIDER_FIELD})
-	if cf_name:
-		cf = frappe.get_doc("Custom Field", cf_name)
-		merged = _merge_options(cf.options, names)
-		if merged is not None:
-			cf.options = merged
-			cf.save(ignore_permissions=True)
 
 	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
@@ -209,5 +201,4 @@ def sync_provider_options():
 				SETTINGS_DOCTYPE, "provider", "options", merged, "Text", validate_fields_for_doctype=False
 			)
 
-	frappe.clear_cache(doctype="Company")
 	frappe.clear_cache(doctype=SETTINGS_DOCTYPE)
