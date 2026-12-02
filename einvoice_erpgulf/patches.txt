@@ -6,3 +6,4 @@ einvoice_erpgulf.patches.v4_0.rename_provider_settings_to_einvoice_settings
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
 einvoice_erpgulf.patches.v4_0.move_company_einvoice_settings
+einvoice_erpgulf.patches.v4_0.remove_status_ribbon_field

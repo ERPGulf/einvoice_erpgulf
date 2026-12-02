@@ -152,6 +152,24 @@ def move_company_einvoice_settings():
 	frappe.clear_cache(doctype="Company")
 
 
+# The E-Invoice Status Ribbon, an HTML field drawn inside the invoice form, is
+# replaced by the status strip in the form sidebar (public/js/einvoice_common.js).
+STATUS_RIBBON_FIELDS = ("custom_einvoice_status_notification", "custom_uae_einvoice_status_notification")
+
+
+def remove_status_ribbon_field():
+	"""Delete the status ribbon Custom Field from Sales and Purchase Invoice.
+
+	It is an HTML field, so it has no column to drop. Safe to run more than once.
+	"""
+	for doctype in ("Sales Invoice", "Purchase Invoice"):
+		for fieldname in STATUS_RIBBON_FIELDS:
+			name = frappe.db.get_value("Custom Field", {"dt": doctype, "fieldname": fieldname})
+			if name:
+				frappe.delete_doc("Custom Field", name, force=True, ignore_permissions=True)
+		frappe.clear_cache(doctype=doctype)
+
+
 def after_migrate():
 	sync_country_fields()
 	sync_provider_options()
@@ -161,4 +179,5 @@ def after_install():
 	# A site moved over from uae_erpgulf (migrate_from_uae_erpgulf.py) still
 	# carries the old Company fields when this app is installed.
 	move_company_einvoice_settings()
+	remove_status_ribbon_field()
 	after_migrate()
