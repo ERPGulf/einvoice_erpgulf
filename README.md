@@ -96,7 +96,7 @@ bench --site <site> install-app einvoice_erpgulf
 bench build --app einvoice_erpgulf
 ```
 
-Install adds the shared custom fields. **Country fields** (the Emirate field and the invoice codes for the UAE, the Governorate field and the invoice codes for Oman, the Buyer Reference for Belgium) are installed for every country that has a Company, so after creating or changing a Company's country run:
+Install adds the shared custom fields. **Country fields** (for the UAE: the Emirate field, the Customer / Supplier registration fields and the invoice codes; for Oman: the Governorate field and the invoice codes) are installed for every country that has a Company, so after creating or changing a Company's country run:
 
 ```bash
 bench --site <site> migrate
