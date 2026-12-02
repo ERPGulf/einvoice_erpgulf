@@ -85,7 +85,7 @@ class FlickAdapter(BaseAdapter):
         Pre-Production / Production -> {base}/v1/participants/{participant_id}{suffix}"""
         base_url = (self.get_base_url() or "").rstrip("/")
         participant_id = self.settings.participant_id
-        env = (self.settings.get("custom_environment") or "").strip().lower()
+        env = (self.settings.get("environment") or "").strip().lower()
         if env == "sandbox":
             return f"{base_url}/v1/{participant_id}{suffix}"
         return f"{base_url}/v1/participants/{participant_id}{suffix}"
@@ -324,7 +324,7 @@ class FlickAdapter(BaseAdapter):
         # else:
         #     url = self._participant_url("/documents")
 
-        env = (settings.get("custom_environment") or "").strip().lower()
+        env = (settings.get("environment") or "").strip().lower()
 
         # if doctype == "Purchase Invoice":
         #     if env == "sandbox":
@@ -340,7 +340,7 @@ class FlickAdapter(BaseAdapter):
         # else:
         #     url = self._participant_url("/documents")
 
-        # env = (settings.get("custom_environment") or "").strip().lower()
+        # env = (settings.get("environment") or "").strip().lower()
         # if env == "sandbox" and doctype != "Purchase Invoice":
         #     json_data = to_flick_sandbox_schema(json_data)
         # payload = {"document": json_data}

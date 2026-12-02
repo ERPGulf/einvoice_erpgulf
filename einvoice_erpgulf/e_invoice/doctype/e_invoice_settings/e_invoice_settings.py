@@ -79,7 +79,7 @@ class EInvoiceSettings(Document):
 			{
 				"company": self.company,
 				"provider": self.provider,
-				"custom_environment": self.custom_environment,
+				"environment": self.environment,
 				"name": ["!=", self.name or ""],
 			},
 		)
@@ -87,7 +87,7 @@ class EInvoiceSettings(Document):
 			frappe.throw(
 				_(
 					"An E-Invoice Settings row already exists for {0} + {1} + {2} ({3})."
-				).format(self.company, self.provider, self.custom_environment, existing)
+				).format(self.company, self.provider, self.environment, existing)
 			)
 
 	def enforce_single_enabled_environment(self):
@@ -112,7 +112,7 @@ class EInvoiceSettings(Document):
 		if others:
 			frappe.msgprint(
 				_("Disabled {0} so only {1} is active for {2}.").format(
-					", ".join(others), self.custom_environment, self.provider
+					", ".join(others), self.environment, self.provider
 				),
 				alert=True,
 			)

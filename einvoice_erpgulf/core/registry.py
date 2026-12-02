@@ -115,7 +115,7 @@ def get_ui_labels(company: str):
 
 	name = get_submission_settings_name(company)
 	if name:
-		labels["environment"] = frappe.db.get_value("E-Invoice Settings", name, "custom_environment")
+		labels["environment"] = frappe.db.get_value("E-Invoice Settings", name, "environment")
 	return labels
 
 

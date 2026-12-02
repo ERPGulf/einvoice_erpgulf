@@ -103,7 +103,7 @@ class KgrnAdapter(BaseAdapter):
 	def get_base_url(self):
 		url = self.settings.base_url_override or self.settings.base_url
 		if not url:
-			url = LIVE_URL if self.settings.get("custom_environment") == "Production" else UAT_URL
+			url = LIVE_URL if self.settings.get("environment") == "Production" else UAT_URL
 		return url.rstrip("/")
 
 	def _fetch_token(self):

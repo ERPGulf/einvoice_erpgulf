@@ -11,6 +11,7 @@
         "provider_name",
         "company",
         "provider",
+        "environment",
         "column_break_trrs",
         "enabled",
         "use_for_submission",
@@ -84,6 +85,16 @@
             "fieldtype": "Select",
             "label": "Provider",
             "options": "BDO Digital Solutions FZ-LLC\nComarch Middle East FZ LLC\nComplyance Electronics L.L.C\nCovoro AI \u2013 FZCO\nCygnet Digital IT Solutions L.L.C\nDefmacro Software DMCC (ClearTax)\nDeloitte & Touche \u2013 M E\nDP World Digital GCC FZE\nEDICOM Middle East Services\nFlick Network L.L.C\nFynamics Techno Solutions FZCO\nInfinite IT Solutions DMCC\nInformation Dynamics LLC\nInvoiceNow biz \u2013 F.Z.C\nInvoiceQ For Information Technology Limited\nKGRN Chartered Accountants\nMarmin AI Software Design LLC\nMicrovista Technologies LLC\nMoore JFC Consulting LLC\nOrchida Soft Computer Systems LLC\nOxinus Holding Limited\nPagero Gulf FZ-LLC\nSAP Middle East & North Africa LLC\nSkill Quotient Technologies\nSpendconsole FZ LLC\nSunTec (Xelerate) Business Solutions DMCC\nSuntech Business Solutions DMCC\nTally Software Solutions FZCO\nTAXILLA FINOPS 360 \u2013 FZCO\nTaxlabs.ai\nTechventures Information Technology Services\nTronStride FZC"
+        },
+        {
+            "description": "Sandbox and Pre-Production submissions are tests: they are not reported to the tax authority.",
+            "fieldname": "environment",
+            "fieldtype": "Select",
+            "in_list_view": 1,
+            "in_standard_filter": 1,
+            "label": "Environment",
+            "options": "Sandbox\nPre-Production\nProduction",
+            "reqd": 1
         },
         {
             "fieldname": "column_break_trrs",
@@ -335,7 +346,7 @@
     "grid_page_length": 50,
     "index_web_pages_for_search": 1,
     "links": [],
-    "modified": "2026-11-30 14:00:00.000000",
+    "modified": "2026-12-03 10:00:00.000000",
     "modified_by": "Administrator",
     "module": "E-Invoice",
     "name": "E-Invoice Settings",
