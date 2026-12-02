@@ -9,6 +9,18 @@ required_apps = ["erpnext"]
 
 app_include_js = "/assets/einvoice_erpgulf/js/erpgulf_credits.js"
 
+# Tile on the /desk apps screen (Desktop Settings in "Apps" mode). Sites using the
+# Desktop Icon grid get their icon from desktop_icon/ instead.
+add_to_apps_screen = [
+    {
+        "name": app_name,
+        "logo": "/assets/einvoice_erpgulf/images/ERPGulf.png",
+        "title": "E-Invoice",
+        "route": "/desk/e-invoice",
+        "has_permission": "einvoice_erpgulf.permissions.check_app_permission",
+    }
+]
+
 # =====================================================================
 # COUNTRIES
 # =====================================================================
