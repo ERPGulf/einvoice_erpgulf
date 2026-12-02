@@ -77,23 +77,43 @@ def invoice_fields(doctype):
 	]
 
 
-def party_fields(insert_after):
-	"""How a Customer or Supplier is registered: Trade License, Emirates ID, and
-	so on, and its free zone beneficiary ID."""
+def party_fields():
+	"""The E-Invoicing section on Customer and Supplier, after the Details tab's
+	first section: how the party is registered (Trade License, Emirates ID, and
+	so on) and its free zone beneficiary ID."""
 	trade_license = 'eval:doc.e_inv_legal_registration_identifier_type == "Commercial/Trade license"'
 	return [
+		{
+			"fieldname": "e_inv_section",
+			"label": "E-Invoicing",
+			"fieldtype": "Section Break",
+			"insert_after": "image",
+		},
 		{
 			"fieldname": "e_inv_legal_registration_identifier_type",
 			"label": "Legal Registration Identifier Type",
 			"fieldtype": "Select",
 			"options": LEGAL_REGISTRATION_TYPES,
-			"insert_after": insert_after,
+			"insert_after": "e_inv_section",
+		},
+		{
+			"fieldname": "e_inv_legal_registration_authority",
+			"label": "Legal Registration Authority",
+			"fieldtype": "Data",
+			"insert_after": "e_inv_legal_registration_identifier_type",
+			"depends_on": trade_license,
+			"translatable": 0,
+		},
+		{
+			"fieldname": "e_inv_column",
+			"fieldtype": "Column Break",
+			"insert_after": "e_inv_legal_registration_authority",
 		},
 		{
 			"fieldname": "e_inv_fz_beneficiary_id",
 			"label": "FZ Beneficiary ID",
 			"fieldtype": "Data",
-			"insert_after": "e_inv_legal_registration_identifier_type",
+			"insert_after": "e_inv_column",
 			"translatable": 0,
 		},
 		{
@@ -104,20 +124,12 @@ def party_fields(insert_after):
 			"depends_on": trade_license,
 			"translatable": 0,
 		},
-		{
-			"fieldname": "e_inv_legal_registration_authority",
-			"label": "Legal Registration Authority",
-			"fieldtype": "Data",
-			"insert_after": "e_inv_trade_license_number",
-			"depends_on": trade_license,
-			"translatable": 0,
-		},
 	]
 
 
 CUSTOM_FIELDS = {
-	"Customer": party_fields("opportunity_name"),
-	"Supplier": party_fields("country"),
+	"Customer": party_fields(),
+	"Supplier": party_fields(),
 	"Sales Invoice": invoice_fields("Sales Invoice"),
 	"Purchase Invoice": invoice_fields("Purchase Invoice"),
 	# Used for rows with this template; the invoice's own code is the fallback.

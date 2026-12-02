@@ -141,15 +141,35 @@ def invoice_section(doctype):
 	return fields
 
 
-def peppol_id_field(insert_after):
-	"""The party's Peppol ID (participant identifier) on Customer and Supplier."""
-	return {
-		"fieldname": "e_inv_peppol_id",
-		"label": "Peppol ID",
-		"fieldtype": "Data",
-		"insert_after": insert_after,
-		"translatable": 0,
-	}
+def party_fields(doctype):
+	"""Peppol ID and the party's own e-invoicing setting, in column 2 of the
+	Details tab's first section, under Territory (Customer) or Country
+	(Supplier) and above Image."""
+	sales = doctype == "Customer"
+	return [
+		{
+			"fieldname": "e_inv_peppol_id",
+			"label": "Peppol ID",
+			"fieldtype": "Data",
+			"insert_after": "territory" if sales else "country",
+			"translatable": 0,
+		},
+		{
+			"fieldname": "e_inv_is_b2c_customer",
+			"label": "Is B2C Customer",
+			"fieldtype": "Check",
+			"insert_after": "e_inv_peppol_id",
+		}
+		if sales
+		else {
+			"fieldname": "e_inv_marmin_profile_id",
+			"label": "Marmin Profile ID",
+			"fieldtype": "Data",
+			"insert_after": "e_inv_peppol_id",
+			"description": "Only when this party is also on Marmin. Leave blank otherwise.",
+			"translatable": 0,
+		},
+	]
 
 
 def item_row_fields(insert_after):
@@ -315,50 +335,46 @@ CUSTOM_FIELDS = {
 			"translatable": 0,
 		},
 	],
+	# Frappe moves a Section Break anchored on a Column Break to the end of that
+	# column. Anchored on cb0 it closes Company's Details section, after Parent
+	# Company (v15) or Reporting Currency (v16), before Address & Contact.
 	"Company": [
+		{
+			"fieldname": "e_inv_section",
+			"label": "E-Invoicing",
+			"fieldtype": "Section Break",
+			"insert_after": "cb0",
+		},
 		{
 			"fieldname": "e_inv_legal_registration_identifier_type",
 			"label": "Legal Registration Identifier Type",
 			"fieldtype": "Select",
 			"options": LEGAL_REGISTRATION_TYPES,
-			"insert_after": "default_holiday_list",
+			"insert_after": "e_inv_section",
 			"no_copy": 1,
-		},
-		{
-			"fieldname": "e_inv_legal_registration_authority",
-			"label": "Legal Registration Authority",
-			"fieldtype": "Data",
-			"insert_after": "e_inv_legal_registration_identifier_type",
-			"translatable": 0,
 		},
 		{
 			"fieldname": "e_inv_trade_license_number",
 			"label": "Legal Registration Number",
 			"fieldtype": "Data",
-			"insert_after": "e_inv_legal_registration_authority",
+			"insert_after": "e_inv_legal_registration_identifier_type",
 			"translatable": 0,
 		},
-	],
-	"Customer": [
 		{
-			"fieldname": "e_inv_is_b2c_customer",
-			"label": "Is B2C Customer",
-			"fieldtype": "Check",
-			"insert_after": "customer_name_in_arabic",
+			"fieldname": "e_inv_column",
+			"fieldtype": "Column Break",
+			"insert_after": "e_inv_trade_license_number",
 		},
-		peppol_id_field("territory"),
-	],
-	"Supplier": [
-		peppol_id_field("image"),
 		{
-			"fieldname": "e_inv_marmin_profile_id",
-			"label": "Marmin Profile ID",
+			"fieldname": "e_inv_legal_registration_authority",
+			"label": "Legal Registration Authority",
 			"fieldtype": "Data",
-			"insert_after": "gender",
-			"description": "Only when this party is also on Marmin. Leave blank otherwise.",
+			"insert_after": "e_inv_column",
 			"translatable": 0,
 		},
 	],
+	"Customer": party_fields("Customer"),
+	"Supplier": party_fields("Supplier"),
 }
 
 
