@@ -82,3 +82,12 @@ def allows_credit_note_without_original(company: str) -> bool:
 	"""Used by the Sales Invoice form to show the 'Return Against' fallback field."""
 	name = get_submission_settings_name(company)
 	return bool(name and frappe.db.get_value("E-Invoice Settings", name, "allow_credit_note_without_original"))
+
+
+def company_currency(company):
+	"""The company's accounting currency, from Company > Default Currency. Tax
+	amounts are reported in it; the invoice itself keeps its own currency."""
+	currency = frappe.get_cached_value("Company", company, "default_currency")
+	if not currency:
+		frappe.throw(_("Set Default Currency on Company {0}.").format(company))
+	return currency.upper()

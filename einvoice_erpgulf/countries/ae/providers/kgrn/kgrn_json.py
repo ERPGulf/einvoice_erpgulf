@@ -19,6 +19,7 @@ Rules worth knowing:
 """
 
 import frappe
+from einvoice_erpgulf.core.provider_settings import company_currency
 from frappe import _
 from frappe.utils import flt, getdate, get_time
 
@@ -537,7 +538,8 @@ def build_kgrn_payload(doc, settings, profile, push_state="submit"):
 	counterpart = seller["doc"] if _is_self_billed(doc) else buyer["doc"]
 	flags = _flags(doc)
 	start, end = _invoice_period(doc, flags)
-	foreign = (doc.currency or "AED").upper() != profile.currency
+	accounting_currency = company_currency(doc.company)
+	foreign = (doc.currency or accounting_currency).upper() != accounting_currency
 
 	beneficiary = ""
 	if flags[0] == "1":
@@ -575,8 +577,8 @@ def build_kgrn_payload(doc, settings, profile, push_state="submit"):
 		"DueDate": _due_date(doc, flags),
 		"InvoiceTypeCode": invoice_type_code(doc),
 		"Note": _s(doc.get("custom_invoice_note")),
-		"DocumentCurrencyCode": (doc.currency or "AED").upper(),
-		"VATCurrencyCode": profile.currency if foreign else "",
+		"DocumentCurrencyCode": (doc.currency or accounting_currency).upper(),
+		"VATCurrencyCode": accounting_currency if foreign else "",
 		"AccountingCost": _s(doc.get("cost_center")),
 		"BuyerReference": _s(doc.get("custom_buyer_reference") or po or doc.name),
 		"InvoicePeriod.StartDate": start,
