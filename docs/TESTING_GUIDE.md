@@ -159,12 +159,12 @@ Run this after a developer has added `countries/<cc>/providers/<asp>/adapter.py`
 
 ## 10. Testing a newly added country
 
-Run this after a developer has added `countries/<cc>/profile.py`, its `fixtures/custom_field.json`, the `einvoice_countries` line and an `einvoice_providers` block (see the [Developer Guide](DEVELOPER_GUIDE.md) section 11 and the [Country Guide](COUNTRIES.md)). Use a fresh Company whose Country is the new country; keep a UAE Company on the same site for the regression rows.
+Run this after a developer has added `countries/<cc>/profile.py`, its `custom_fields.py` and `fixtures/custom_field.json`, the `einvoice_countries` line and an `einvoice_providers` block (see the [Developer Guide](DEVELOPER_GUIDE.md) section 11 and the [Country Guide](COUNTRIES.md)). Use a fresh Company whose Country is the new country; keep a UAE Company on the same site for the regression rows.
 
 | # | Test | Steps | Expected |
 | --- | --- | --- | --- |
 | 10.1 | Profile resolves | Create the Company with the new Country, save; open E-Invoice Settings → New and pick the Company | Saves. The Provider dropdown lists the country's providers |
-| 10.2 | Country fields installed | `bench --site <site> migrate`, then open Address, Customer, Supplier, Sales Invoice | The country's own fields appear (e.g. *Governorate* on Address for Oman, *Buyer Reference* on Sales Invoice for Belgium); UAE-only fields (*Emirate*, FZ Beneficiary ID, RCM codes) are **not** added for that country |
+| 10.2 | Country fields installed | `bench --site <site> migrate`, then open Address, Customer, Supplier, Sales Invoice | The country's own fields appear (e.g. *Governorate* on Address and the *Oman ...* codes on Sales Invoice for Oman, *Buyer Reference* on Sales Invoice for Belgium); UAE-only fields (*Emirate*, FZ Beneficiary ID, RCM codes) are **not** added for that country |
 | 10.3 | Labels | E-Invoice Settings → pick the Company | The Provider field takes the country's label (*Accredited Service Provider*, *Peppol Access Point*) |
 | 10.4 | Provider list per country | Company: pick a provider registered only for another country (e.g. a UAE ASP on a Belgian Company) → Save | Refused: "No adapter is registered for provider … for <country>" |
 | 10.5 | Provider accepted | Company: pick a provider registered under the new country's block → Save; Provider Settings → New → Save | Both save |

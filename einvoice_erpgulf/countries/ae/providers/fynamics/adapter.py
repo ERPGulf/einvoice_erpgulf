@@ -30,7 +30,7 @@ FYNAMICS_TIMEOUT = 60
 API_PREFIX = "/partner/api"
 LINE_UNIT_CODE_KEY = "InvoicedUniteCode"
 
-# document status words -> custom_reporting_status
+# document status words -> e_inv_reporting_status
 SUCCESS_WORDS = ("SUCCESS", "SUCCESSFUL", "DELIVERED", "ACCEPTED", "REPORTED", "COMPLETED", "DONE")
 FAILED_WORDS = ("FAILED", "FAILURE", "ERROR", "REJECTED", "INVALID")
 PENDING_WORDS = ("QUEUED", "PROCESSING", "PENDING", "IN_PROGRESS", "SUBMITTED", "RECEIVED")
@@ -209,7 +209,7 @@ class FynamicsAdapter(BaseAdapter):
     def _invoice_type_code(self, doctype, doc):
         if doctype == "Purchase Invoice":
             return "261" if doc.is_return else "389"
-        out_of_scope = _vat_category_code(doc.get("custom_vat_category")) == "O"
+        out_of_scope = _vat_category_code(doc.get("e_inv_vat_category")) == "O"
         if doc.is_return:
             return "81" if out_of_scope else "381"
         return "480" if out_of_scope else "380"
@@ -247,7 +247,7 @@ class FynamicsAdapter(BaseAdapter):
             "DueDate": "" if is_credit else _s(doc.get("due_date")),
             "InvoiceTypeCode": type_code,
             "TransactionType": _transaction_type(doc),
-            "Note": strip_html(_s(doc.get("custom_invoice_note") or doc.get("remarks"))).strip(),
+            "Note": strip_html(_s(doc.get("e_inv_note") or doc.get("remarks"))).strip(),
             "TaxPointDate": str(doc.posting_date),
             "DocumentCurrencyCode": currency,
             "TaxCurrencyCode": company_currency if currency != company_currency else "",
@@ -319,7 +319,7 @@ class FynamicsAdapter(BaseAdapter):
         return ""
 
     def _credit_note_reason(self, doc):
-        raw = doc.get("custom_credit_note_reason_code")
+        raw = doc.get("e_inv_credit_note_reason")
         if not raw:
             frappe.throw(_("Please select a Credit Note Reason Code before submitting this return."))
         code, _text = _split_code(raw)
@@ -495,11 +495,11 @@ class FynamicsAdapter(BaseAdapter):
     def _payment_means(self, doctype, doc):
         """Purchase Invoice: its own Payment Means Codes field. Sales Invoice:
         that field, else the code on the first Mode of Payment used."""
-        raw = doc.get("custom_payment_means_codes")
+        raw = doc.get("e_inv_payment_means")
         if not raw and doctype == "Sales Invoice":
             for row in doc.get("payments") or []:
                 if row.mode_of_payment:
-                    raw = frappe.get_cached_value("Mode of Payment", row.mode_of_payment, "custom_payment_means_codes")
+                    raw = frappe.get_cached_value("Mode of Payment", row.mode_of_payment, "e_inv_payment_means")
                     if raw:
                         break
         if not raw:
@@ -534,11 +534,11 @@ class FynamicsAdapter(BaseAdapter):
 
     # --------------------------------------------------------------- lines
     def _item_tax(self, doc, item):
-        category = doc.get("custom_vat_category")
+        category = doc.get("e_inv_vat_category")
         rate = doc.taxes[0].rate if doc.get("taxes") else 0
         if item.get("item_tax_template"):
             template = frappe.get_cached_doc("Item Tax Template", item.item_tax_template)
-            category = template.get("custom_vat_category") or category
+            category = template.get("e_inv_vat_category") or category
             if template.taxes:
                 rate = template.taxes[0].tax_rate
         if not category:
@@ -568,12 +568,12 @@ class FynamicsAdapter(BaseAdapter):
         if item.get("item_code"):
             origin = frappe.get_cached_value("Item", item.item_code, "country_of_origin")
             extra["OriginCountryCode"] = _s(_country_code(origin))
-        item_type = (item.get("custom_item_type_codes") or "").split(" - ")[0].strip().upper()
+        item_type = (item.get("e_inv_item_type") or "").split(" - ")[0].strip().upper()
         if item_type:
             extra["CommodityCode"] = item_type
-        if item.get("custom_hs_code_"):
+        if item.get("e_inv_hs_code"):
             extra["CommoditylistID"] = "HS"
-            extra["CommoditylistValue"] = item.custom_hs_code_
+            extra["CommoditylistValue"] = item.e_inv_hs_code
         return extra
 
     def _build_lines(self, doc, currency):
@@ -747,7 +747,7 @@ class FynamicsAdapter(BaseAdapter):
 
     # -------------------------------------------------------------- status
     def _document_id(self, doc):
-        document_id = doc.get("custom_document_id")
+        document_id = doc.get("e_inv_document_id")
         submit_response = get_submit_response(doc)
         if not document_id and submit_response:
             try:

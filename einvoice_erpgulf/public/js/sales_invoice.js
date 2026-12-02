@@ -5,8 +5,8 @@ frappe.ui.form.on("Sales Invoice", {
         if (
             frm.doc.docstatus === 1 &&
             (
-                frm.doc.custom_einvoice_status === "Not Submitted" ||
-                ["failed", "rejected"].includes((frm.doc.custom_reporting_status || "").toLowerCase())
+                frm.doc.e_inv_status === "Not Submitted" ||
+                ["failed", "rejected"].includes((frm.doc.e_inv_reporting_status || "").toLowerCase())
             )
         ) {
 
@@ -37,12 +37,12 @@ frappe.ui.form.on("Sales Invoice", {
 });
 frappe.ui.form.on("Sales Invoice", {
     refresh: function (frm) {
-        if (!frm.doc.__islocal && frm.doc.custom_einvoice_status !== "Not Submitted") {
+        if (!frm.doc.__islocal && frm.doc.e_inv_status !== "Not Submitted") {
 
             // Hide Get Document Status once reported
-            // const is_reported = (frm.doc.custom_reporting_status || "").toLowerCase() === "reported";
+            // const is_reported = (frm.doc.e_inv_reporting_status || "").toLowerCase() === "reported";
             const is_reported = ["reported", "rejected", "delivered"].includes(
-                (frm.doc.custom_reporting_status || "").toLowerCase()
+                (frm.doc.e_inv_reporting_status || "").toLowerCase()
             );
             if (!is_reported) {
                 frm.add_custom_button(__('Get Document Status'), function () {
@@ -80,7 +80,7 @@ frappe.ui.form.on("Sales Invoice", {
                                 const STATUS_TEXT = { 1: "pending", 2: "reported", 3: "rejected", 4: "failed" };
                                 const reportingStatus =
                                     envelope.reporting_status ?? nested.reporting_status ?? primary.reporting_status ??
-                                    STATUS_TEXT[primary.status] ?? frm.doc.custom_reporting_status ?? "-";
+                                    STATUS_TEXT[primary.status] ?? frm.doc.e_inv_reporting_status ?? "-";
                                 const reporting = String(reportingStatus).toLowerCase();
 
                                 const rawJson = frappe.utils.escape_html(JSON.stringify(res, null, 2));
@@ -116,7 +116,7 @@ frappe.ui.form.on("Sales Invoice", {
 
             // Hide XML / PDF buttons if already attached
             const attachments = (frm.get_docinfo() && frm.get_docinfo().attachments) || [];
-            const is_rejected = (frm.doc.custom_reporting_status || "").toLowerCase() === "rejected";
+            const is_rejected = (frm.doc.e_inv_reporting_status || "").toLowerCase() === "rejected";
             const has_ext = (ext) => attachments.some(a =>
                 ((a.file_name || a.file_url || "").toLowerCase()).endsWith(ext)
             );
@@ -190,7 +190,7 @@ frappe.ui.form.on("Sales Invoice", {
 
 function toggle_return_against_field(frm) {
     if (!frm.doc.company) {
-        frm.set_df_property("custom_return_against_for_einvoice", "hidden", 1);
+        frm.set_df_property("e_inv_return_against", "hidden", 1);
         return;
     }
 
@@ -201,7 +201,7 @@ function toggle_return_against_field(frm) {
         const show_field = frm.doc.is_return == 1 && Boolean(allowed);
 
         frm.set_df_property(
-            "custom_return_against_for_einvoice",
+            "e_inv_return_against",
             "hidden",
             !show_field
         );

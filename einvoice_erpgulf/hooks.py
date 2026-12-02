@@ -35,7 +35,9 @@ add_to_apps_screen = [
 #
 # To add a country:
 #   1. write countries/<cc>/profile.py (subclass PintProfile or EN16931Profile)
-#   2. add countries/<cc>/fixtures/custom_field.json for its own fields
+#   2. add its own fields: Sales / Purchase Invoice fields in
+#      countries/<cc>/custom_fields.py (CUSTOM_FIELDS), the others in
+#      countries/<cc>/fixtures/custom_field.json
 #   3. add one line here
 #   4. add an empty "<CC>": {} block under einvoice_providers below
 #   5. bench --site <site> migrate   (installs the country fields for
@@ -99,6 +101,7 @@ einvoice_providers = {
 # Company and appends every registered provider name to the dropdowns.
 after_install = "einvoice_erpgulf.core.setup.after_install"
 after_migrate = "einvoice_erpgulf.core.setup.after_migrate"
+before_uninstall = "einvoice_erpgulf.core.setup.before_uninstall"
 
 
 # =====================================================================
@@ -138,6 +141,9 @@ override_doctype_dashboards = {
 # Document events
 # =====================================================================
 doc_events = {
+    "Item": {
+        "validate": "einvoice_erpgulf.core.validation.set_item_einvoice_defaults",
+    },
     "Sales Invoice": {
         "on_submit": "einvoice_erpgulf.core.submit_sales.generate_and_send_einvoice",
         "before_submit": "einvoice_erpgulf.core.validation.validate_accredited_service_provider",
@@ -152,9 +158,10 @@ doc_events = {
 
 
 # =====================================================================
-# Fixtures: the shared (country-neutral) custom fields.
-# Country-specific fields live in countries/<cc>/fixtures and are
-# installed by core/setup.py, not by this list.
+# Fixtures: the shared (country-neutral) custom fields not defined in code.
+# Sales / Purchase Invoice, item, Item Tax Template and Mode of Payment fields
+# are defined in core/custom_fields.py; country fields live in countries/<cc>/
+# and are installed by core/setup.py, not by this list.
 # =====================================================================
 fixtures = [
     {"dt": "Custom Field", "filters": [["module", "=", "E-Invoice"]]},

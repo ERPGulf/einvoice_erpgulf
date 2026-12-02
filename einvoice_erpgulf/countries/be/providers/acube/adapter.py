@@ -170,7 +170,7 @@ class ACubeAdapter(BaseAdapter):
 
     # ---------------------------------------------------------- status
     def _document_id(self, doc):
-        document_id = doc.get("custom_document_id")
+        document_id = doc.get("e_inv_document_id")
         if not document_id:
             frappe.throw(_("Document ID not found on {0}. Send it to A-Cube first.").format(doc.name))
         return document_id
@@ -383,7 +383,7 @@ def _apply_outgoing_status(data):
 
     document_id = data["document_id"]
     for doctype in ("Sales Invoice", "Purchase Invoice"):
-        name = frappe.db.get_value(doctype, {"custom_document_id": document_id}, "name")
+        name = frappe.db.get_value(doctype, {"e_inv_document_id": document_id}, "name")
         if name:
             refresh_invoice_status(doctype, name)
 

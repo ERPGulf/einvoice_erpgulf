@@ -24,19 +24,19 @@ function einvoice_ui_labels(company) {
 }
 
 // Status corner ribbon, drawn into the HTML field
-// custom_einvoice_status_notification. A CSS ribbon: identical size and
+// e_inv_status_ribbon. A CSS ribbon: identical size and
 // position for every status, right-aligned in its own column and clipped to
 // a fixed box so it never overlaps the sidebar.
 function einvoice_render_status_ribbon(frm) {
-    const field = "custom_einvoice_status_notification";
+    const field = "e_inv_status_ribbon";
     if (!frm.get_field(field)) {
         return;
     }
     einvoice_ui_labels(frm.doc.company).then((labels) => {
         const authority = labels.authority || "Tax Authority";
         const provider = labels.provider_short || "Provider";
-        const einvoice = (frm.doc.custom_einvoice_status || "").toUpperCase();
-        const reporting = (frm.doc.custom_reporting_status || "").toUpperCase();
+        const einvoice = (frm.doc.e_inv_status || "").toUpperCase();
+        const reporting = (frm.doc.e_inv_reporting_status || "").toUpperCase();
 
         // label, ribbon colour
         let ribbon = null;

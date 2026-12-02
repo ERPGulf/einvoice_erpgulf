@@ -292,7 +292,7 @@ class FlickAdapter(BaseAdapter):
                 data = json.loads(submit_response).get("data") or {}
             except (ValueError, AttributeError):
                 data = {}
-        document_id = data.get("document_id") or data.get("id") or doc.get("custom_document_id")
+        document_id = data.get("document_id") or data.get("id") or doc.get("e_inv_document_id")
         if not document_id:
             frappe.throw(_("Document ID not found. Submit the invoice to Flick first."))
         return document_id
@@ -455,7 +455,7 @@ def flick_om_webhook_listener():
 
         if document_id:
             for doctype in ("Sales Invoice", "Purchase Invoice"):
-                name = frappe.db.get_value(doctype, {"custom_document_id": document_id}, "name")
+                name = frappe.db.get_value(doctype, {"e_inv_document_id": document_id}, "name")
                 if name:
                     frappe.enqueue(
                         "einvoice_erpgulf.core.status_sync.refresh_invoice_status",

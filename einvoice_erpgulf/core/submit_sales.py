@@ -105,14 +105,14 @@ def generate_and_send_einvoice(doc, method=None):
                             )
                         elif retry_delay_seconds:
                             time.sleep(retry_delay_seconds)
-        doc.db_set("custom_einvoice_status", invoice_status)
+        doc.db_set("e_inv_status", invoice_status)
        
         if not reporting_status and invoice_status == "Success":
             reporting_status = "pending"
         if reporting_status:
-            doc.db_set("custom_reporting_status", reporting_status)
+            doc.db_set("e_inv_reporting_status", reporting_status)
         if document_id:
-            doc.db_set("custom_document_id", document_id)
+            doc.db_set("e_inv_document_id", document_id)
         update_log(
             doc.doctype, doc.name,
             document_id=document_id,
@@ -153,7 +153,7 @@ def bulk_send_invoices(invoices: list | str):
             doc = load_invoice("Sales Invoice", invoice, "submit")
             einvoice_enabled = is_einvoice_enabled(doc.company)
 
-            status = doc.custom_einvoice_status
+            status = doc.e_inv_status
 
             if status == "Success":
                 skipped.append(invoice)

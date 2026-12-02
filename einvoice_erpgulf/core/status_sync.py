@@ -49,7 +49,7 @@ def attach_missing_documents(doctype, invoice_name):
 
 def refresh_invoice_status(doctype, invoice_name):
     """Same steps as the Get Status button: ask the adapter, store the
-    response, set custom_reporting_status. Once reported, attach any missing
+    response, set e_inv_reporting_status. Once reported, attach any missing
     XML / PDF. Returns the status (lower case) or None."""
     doc = frappe.get_doc(doctype, invoice_name)
     adapter = _adapter_for(doc)
@@ -67,8 +67,8 @@ def refresh_invoice_status(doctype, invoice_name):
         status = adapter.get_status_from_document_status(body)
     status = (status or "").strip().lower() or None
 
-    if status and status != (doc.get("custom_reporting_status") or "").lower():
-        doc.db_set("custom_reporting_status", status)
+    if status and status != (doc.get("e_inv_reporting_status") or "").lower():
+        doc.db_set("e_inv_reporting_status", status)
 
     if status == "reported" and _flag(adapter, "ATTACH_DOCUMENTS_IN_SYNC", True):
         attach_missing_documents(doctype, invoice_name)
@@ -92,12 +92,12 @@ def _invoices_to_sync(doctype, since):
         .where(IfNull(log.document_xml, "") != "")
         .where(IfNull(log.document_pdf, "") != "")
     )
-    status = IfNull(invoice.custom_reporting_status, "")
+    status = IfNull(invoice.e_inv_reporting_status, "")
     return (
         frappe.qb.from_(invoice)
-        .select(invoice.name, invoice.custom_reporting_status)
+        .select(invoice.name, invoice.e_inv_reporting_status)
         .where(invoice.docstatus == 1)
-        .where(IfNull(invoice.custom_document_id, "") != "")
+        .where(IfNull(invoice.e_inv_document_id, "") != "")
         .where(invoice.posting_date >= since)
         .where(
             (status == "")
@@ -126,7 +126,7 @@ def sync_pending_invoices():
                 if not _flag(adapter, "STATUS_SYNC_ENABLED", True):
                     continue
 
-                status = (row.custom_reporting_status or "").lower()
+                status = (row.e_inv_reporting_status or "").lower()
                 if status in _final_statuses(adapter):
                     # Final already. Only a reported invoice can still be
                     # waiting for its XML / PDF; rejected / failed never get one.

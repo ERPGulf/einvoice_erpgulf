@@ -51,7 +51,7 @@ REPORT_XML = "Invoice_XML_Report"
 REPORT_PDF = "eInvoice-UAE-PDF"
 REPORT_MLS = "Invoice_MLS_XML_Report"
 
-# KGRN result status -> custom_reporting_status
+# KGRN result status -> e_inv_reporting_status
 STATUS_MAP = {
 	"cleared": "reported",
 	"submitted": "pending",
@@ -59,7 +59,7 @@ STATUS_MAP = {
 	"rejected": "rejected",
 	"draft": "draft",
 }
-# Peppol MLS ResponseCode -> custom_reporting_status
+# Peppol MLS ResponseCode -> e_inv_reporting_status
 MLS_MAP = {"AP": "reported", "AB": "pending", "RE": "rejected"}
 
 AP_EVENTS = ("ap.invoice.received", "ap.credit_note.received")

@@ -7,8 +7,8 @@ def block_cancel_if_reported(doc, method=None):
     """before_cancel on Sales / Purchase Invoice: an invoice that reached the
     tax authority (or is on its way) cannot be cancelled in ERPNext; the only valid
     reversal is a credit / debit note that is itself reported."""
-    reporting = (doc.get("custom_reporting_status") or "").strip().lower()
-    einvoice = (doc.get("custom_einvoice_status") or "").strip().lower()
+    reporting = (doc.get("e_inv_reporting_status") or "").strip().lower()
+    einvoice = (doc.get("e_inv_status") or "").strip().lower()
 
     # Never accepted by the tax authority -> safe to cancel
     if reporting in ("failed", "rejected"):
@@ -49,6 +49,8 @@ def validate_accredited_service_provider(doc, method=None):
     get_profile_for_country(country).validate_document(doc)
 
     validate_party_address(doc)
+    validate_line_vat_categories(doc)
+    warn_goods_without_hs_code(doc)
 
 
 def get_address_required_fields():
@@ -99,3 +101,46 @@ def validate_party_address(doc):
             ),
             title=_("Address Details Missing"),
         )
+  
+def line_vat_category(doc, item):
+    """The VAT category a line is sent with: its Item Tax Template's category,
+    else the invoice's Default VAT Category."""
+    category = item.get("e_inv_vat_category")
+    if not category and item.get("item_tax_template"):
+        category = frappe.get_cached_value("Item Tax Template", item.item_tax_template, "e_inv_vat_category")
+    return category or doc.get("e_inv_vat_category")
+
+
+def validate_line_vat_categories(doc):
+    """The tax category code is mandatory for every invoiced item (MoF mandatory
+    fields: "Invoiced item tax category code")."""
+    missing = [str(item.idx) for item in doc.get("items") or [] if not line_vat_category(doc, item)]
+    if missing:
+        frappe.throw(
+            _(
+                "Row(s) {0}: no VAT Category. Set an Item Tax Template with a VAT Category on the row, "
+                "or set Default VAT Category in the E-Invoice section."
+            ).format(", ".join(missing)),
+            title=_("VAT Category missing"),
+        )
+
+
+def warn_goods_without_hs_code(doc):
+    """HS code is not yet a mandatory field, so only warn for goods lines without one."""
+    rows = [
+        str(item.idx)
+        for item in doc.get("items") or []
+        if (item.get("e_inv_item_type") or "").startswith(("G", "B")) and not item.get("e_inv_hs_code")
+    ]
+    if rows:
+        frappe.msgprint(
+            _("Row(s) {0}: goods without an HS Code. Add the HS Code on the Item.").format(", ".join(rows)),
+            title=_("HS Code missing"),
+            indicator="orange",
+        )
+
+
+def set_item_einvoice_defaults(doc, method=None):
+    """Item.validate: default Item Type from Maintain Stock."""
+    if not doc.get("e_inv_item_type"):
+        doc.e_inv_item_type = "G - Goods" if doc.is_stock_item else "S - Services"

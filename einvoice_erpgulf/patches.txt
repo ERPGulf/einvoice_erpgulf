@@ -8,3 +8,4 @@ einvoice_erpgulf.patches.v4_0.rename_success_log_to_submission_log
 # Patches added in this section will be executed after doctypes are migrated
 einvoice_erpgulf.patches.v4_0.move_company_einvoice_settings
 einvoice_erpgulf.patches.v4_0.move_invoice_data_to_log
+einvoice_erpgulf.patches.v4_0.move_fields_to_code

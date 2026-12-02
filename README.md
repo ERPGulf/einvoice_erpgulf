@@ -76,7 +76,7 @@ The app has no country field of its own. It reads the standard ERPNext field **C
 
 1. Pick the standard: `PintProfile` (`core/standards/pint`) for Peppol PINT markets — UAE, Oman, Singapore, Malaysia, Australia/NZ, Japan; `EN16931Profile` (`core/standards/en16931`) for Peppol BIS 3.0 in Europe. A country that uses neither (CII / Factur-X, a clearance platform) needs a new folder under `core/standards/` first.
 2. Write `countries/<cc>/profile.py` subclassing it, setting only what is national: `country_code`, `country_name`, `authority_short`, `provider_label`, `currency` and `currency_decimals`, `endpoint_scheme`, `endpoint_id_from_tax_id`, `region_field` / `region_codes` / `region_required`, `pint_suffix` (PINT), `validate_document` for national rules. `countries/om/profile.py` is the shortest example, `countries/be/profile.py` the European one.
-3. Add `countries/<cc>/fixtures/custom_field.json` with the country's own fields (a region field on Address, national registration fields) and any shared field whose label should differ in that country (for example a country-specific label on `Customer-custom_legal_registration_identifier_type`).
+3. Add the country's own fields: Sales / Purchase Invoice fields in `countries/<cc>/custom_fields.py` (a `CUSTOM_FIELDS` dict, hanging off the E-Invoice section's column break), the others in `countries/<cc>/fixtures/custom_field.json` (a region field on Address, national registration fields) and any shared field whose label should differ in that country (for example a country-specific label on `Customer-custom_legal_registration_identifier_type`).
 4. Register it in `hooks.py`: one line in `einvoice_countries` (key = the country name as on Company → Country) and an empty `"<CC>": {}` block in `einvoice_providers`.
 5. Add providers as above.
 6. Create a Company with that Country and run `bench --site <site> migrate`: the country fields are installed only for countries that have a Company, so a Belgian site never sees an Emirate field.
@@ -96,7 +96,7 @@ bench --site <site> install-app einvoice_erpgulf
 bench build --app einvoice_erpgulf
 ```
 
-Install adds the shared custom fields. **Country fields** (the Emirate field for the UAE, the Governorate field for Oman, the Buyer Reference for Belgium) are installed for every country that has a Company, so after creating or changing a Company's country run:
+Install adds the shared custom fields. **Country fields** (the Emirate field and the invoice codes for the UAE, the Governorate field and the invoice codes for Oman, the Buyer Reference for Belgium) are installed for every country that has a Company, so after creating or changing a Company's country run:
 
 ```bash
 bench --site <site> migrate
@@ -122,7 +122,7 @@ bench --site <site> set-maintenance-mode off
 sudo supervisorctl restart <bench-group>:*
 ```
 
-Take a backup first and try it on a copy of the site. On Frappe Cloud the same steps run from the bench console. What is renamed: `UAE Incoming Invoices → E-Invoice Incoming Invoice`, `UAE E-Invoice Webhook Logs → E-Invoice Webhook Log`, `UAE E-invoicing success log → E-Invoice Submission Log`, `E-Invoice Provider Settings → E-Invoice Settings`; the Company fields *UAE E-invoice Enabled*, *Accredited Service Providers* and *Allow credit-note without original invoice* are moved onto E-Invoice Settings (*Use for Submission*, *Provider*, *Allow Credit Note without Original Invoice*) by install-app; fields `custom_uae_einvoice_status → custom_einvoice_status`, `custom_uae_einvoice_status_notification → custom_einvoice_status_notification`, `custom_return_against_for_uae_einvoice → custom_return_against_for_einvoice`, `custom_submit_to_fta → custom_submit_to_authority`. Reports, print formats or scripts of your own that mention the old names need the same find-and-replace.
+Take a backup first and try it on a copy of the site. On Frappe Cloud the same steps run from the bench console. What is renamed: `UAE Incoming Invoices → E-Invoice Incoming Invoice`, `UAE E-Invoice Webhook Logs → E-Invoice Webhook Log`, `UAE E-invoicing success log → E-Invoice Submission Log`, `E-Invoice Provider Settings → E-Invoice Settings`; the Company fields *UAE E-invoice Enabled*, *Accredited Service Providers* and *Allow credit-note without original invoice* are moved onto E-Invoice Settings (*Use for Submission*, *Provider*, *Allow Credit Note without Original Invoice*) by install-app; fields `custom_uae_einvoice_status → e_inv_status`, `custom_uae_einvoice_status_notification → e_inv_status_ribbon`, `custom_return_against_for_uae_einvoice → e_inv_return_against`, `custom_submit_to_fta → e_inv_submit_to_authority`. Reports, print formats or scripts of your own that mention the old names need the same find-and-replace.
 
 ## Quick start (five minutes to a first submission)
 
@@ -150,11 +150,11 @@ einvoice_erpgulf/einvoice_erpgulf/
 │   ├── submit_sales.py  send_purchase.py  status_sync.py  attach.py  webhook.py
 │   ├── incoming.py  verify_token.py  validation.py  provider_settings.py  return_validation.py
 ├── countries/
-│   ├── ae/  profile.py  fixtures/  providers/flick  marmin  suntech  acube  (fynamics)
-│   ├── om/  profile.py  fixtures/  providers/
+│   ├── ae/  profile.py  custom_fields.py  fixtures/  providers/flick  marmin  suntech  acube  (fynamics)
+│   ├── om/  profile.py  custom_fields.py  fixtures/  providers/
 │   └── be/  profile.py  fixtures/  providers/acube
 ├── e_invoice/                     # the Frappe module: doctypes, dashboard page, reports, workspace
-├── fixtures/custom_field.json     # shared custom fields
+├── fixtures/custom_field.json     # shared Company / Customer / Supplier fields (invoice fields are in core/custom_fields.py)
 ├── public/js/                     # form scripts: buttons, ribbon, tooltips, bulk submit
 └── migrate_from_uae_erpgulf.py    # one-off site migration
 ```

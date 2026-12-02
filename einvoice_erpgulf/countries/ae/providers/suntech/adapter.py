@@ -38,7 +38,7 @@ SUNTECH_TIMEOUT = 60
 # suntech_webhook_listener.
 SUNTECH_WEBHOOK_HEADER = "X-TCA-Token"
 
-# invoice status (§14.1) -> custom_reporting_status
+# invoice status (§14.1) -> e_inv_reporting_status
 STATUS_TO_REPORTING = {1: "pending", 2: "reported", 3: "rejected", 4: "failed"}
 
 
@@ -180,7 +180,7 @@ class SuntechAdapter(BaseAdapter):
     def _invoice_type_code(self, doctype, doc):
         if doctype == "Purchase Invoice":
             return "261" if doc.is_return else "389"
-        out_of_scope = _vat_category_code(doc.get("custom_vat_category")) == "O"
+        out_of_scope = _vat_category_code(doc.get("e_inv_vat_category")) == "O"
         if doc.is_return:
             return "81" if out_of_scope else "381"
         return "480" if out_of_scope else "380"
@@ -228,8 +228,8 @@ class SuntechAdapter(BaseAdapter):
             detail["project_reference"] = doc.project
         if doc.get("cost_center"):
             detail["buyer_accounting_reference"] = doc.cost_center
-        if doc.get("custom_invoice_note") or doc.get("remarks"):
-            detail["invoice_note"] = doc.get("custom_invoice_note") or doc.get("remarks")
+        if doc.get("e_inv_note") or doc.get("remarks"):
+            detail["invoice_note"] = doc.get("e_inv_note") or doc.get("remarks")
 
         payment_instructions = self._payment_instructions(doctype, doc)
         if payment_instructions:
@@ -259,7 +259,7 @@ class SuntechAdapter(BaseAdapter):
         return frappe.utils.get_time(t).strftime("%H:%M:%S")
 
     def _credit_note_fields(self, doctype, doc):
-        raw = doc.get("custom_credit_note_reason_code")
+        raw = doc.get("e_inv_credit_note_reason")
         if not raw:
             frappe.throw(_("Please select a Credit Note Reason Code before submitting this return."))
         code, _text = _split_code(raw)
@@ -420,14 +420,14 @@ class SuntechAdapter(BaseAdapter):
     def _item_tax(self, doc, item):
         """VAT category / rate / exemption for one item: Item Tax Template
         first, then the invoice's own VAT category and tax row."""
-        category = doc.get("custom_vat_category")
-        exemption = doc.get("custom_vat_exemption_reason_code")
+        category = doc.get("e_inv_vat_category")
+        exemption = doc.get("e_inv_vat_exemption_reason")
         rate = doc.taxes[0].rate if doc.get("taxes") else 0
 
         if item.get("item_tax_template"):
             template = frappe.get_cached_doc("Item Tax Template", item.item_tax_template)
-            category = template.get("custom_vat_category") or category
-            exemption = template.get("custom_vat_exemption_reason_code") or exemption
+            category = template.get("e_inv_vat_category") or category
+            exemption = template.get("e_inv_vat_exemption_reason") or exemption
             if template.taxes:
                 rate = template.taxes[0].tax_rate
 
@@ -485,15 +485,15 @@ class SuntechAdapter(BaseAdapter):
             if item.get("cost_center"):
                 line["buyer_accounting_reference"] = item.cost_center
 
-            item_type = (item.get("custom_item_type_codes") or "").split(" - ")[0].strip().upper()
+            item_type = (item.get("e_inv_item_type") or "").split(" - ")[0].strip().upper()
             if item_type in ("G", "S", "B"):
                 line["item_type"] = item_type
-            if item.get("custom_hs_code_"):
+            if item.get("e_inv_hs_code"):
                 line["classifications"] = [
-                    {"classification_identifier": item.custom_hs_code_, "classification_identifier_scheme": "HS"}
+                    {"classification_identifier": item.e_inv_hs_code, "classification_identifier_scheme": "HS"}
                 ]
-            if item.get("custom_sac_code"):
-                line["service_accounting_codes"] = [{"code": item.custom_sac_code, "scheme_identifier": "SAC"}]
+            if item.get("e_inv_sac_code"):
+                line["service_accounting_codes"] = [{"code": item.e_inv_sac_code, "scheme_identifier": "SAC"}]
             lines.append(line)
 
             key = (vat_code, rate)
@@ -582,11 +582,11 @@ class SuntechAdapter(BaseAdapter):
     def _payment_instructions(self, doctype, doc):
         """Purchase Invoice: its own Payment Means Codes field. Sales Invoice:
         the Payment Means Code on the first Mode of Payment used."""
-        raw = doc.get("custom_payment_means_codes")
+        raw = doc.get("e_inv_payment_means")
         if not raw and doctype == "Sales Invoice":
             for row in doc.get("payments") or []:
                 if row.mode_of_payment:
-                    raw = frappe.get_cached_value("Mode of Payment", row.mode_of_payment, "custom_payment_means_codes")
+                    raw = frappe.get_cached_value("Mode of Payment", row.mode_of_payment, "e_inv_payment_means")
                     if raw:
                         break
         if not raw:
@@ -618,7 +618,7 @@ class SuntechAdapter(BaseAdapter):
         except Exception:
             response_data = {}
         document_id = (response_data.get("id") if isinstance(response_data, dict) else None) or doc.get(
-            "custom_document_id"
+            "e_inv_document_id"
         )
         if not document_id:
             frappe.throw(_("Suntech invoice id not found in submit response"))
@@ -843,10 +843,10 @@ def suntech_webhook_listener():
 
     if invoice_id:
         for doctype in ("Sales Invoice", "Purchase Invoice"):
-            name = frappe.db.get_value(doctype, {"custom_document_id": invoice_id}, "name")
+            name = frappe.db.get_value(doctype, {"e_inv_document_id": invoice_id}, "name")
             if name:
                 if reporting_status:
-                    frappe.db.set_value(doctype, name, "custom_reporting_status", reporting_status)
+                    frappe.db.set_value(doctype, name, "e_inv_reporting_status", reporting_status)
                 _attach_documents_if_ready(doctype, name, body)
 
     # A supplier invoice delivered to us -> keep it in E-Invoice Incoming Invoice

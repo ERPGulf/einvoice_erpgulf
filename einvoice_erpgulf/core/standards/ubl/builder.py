@@ -143,8 +143,8 @@
 # 	"""(category code, rate %) for an invoice line."""
 # 	category = None
 # 	if item.get("item_tax_template"):
-# 		category = frappe.db.get_value("Item Tax Template", item.item_tax_template, "custom_vat_category")
-# 	category = profile.tax_category_code(category or doc.get("custom_vat_category") or "S")
+# 		category = frappe.db.get_value("Item Tax Template", item.item_tax_template, "e_inv_vat_category")
+# 	category = profile.tax_category_code(category or doc.get("e_inv_vat_category") or "S")
 
 # 	rate = 0.0
 # 	item_rates = item.get("item_tax_rate")
@@ -183,8 +183,8 @@
 # 		_add(root, "cbc", "DueDate", str(doc.due_date))
 # 	type_key = ("self_billed_credit_note" if is_credit else "self_billed_invoice") if self_billing else ("credit_note" if is_credit else "invoice")
 # 	_add(root, "cbc", "CreditNoteTypeCode" if is_credit else "InvoiceTypeCode", profile.invoice_type_codes[type_key])
-# 	if note or doc.get("custom_invoice_note"):
-# 		_add(root, "cbc", "Note", note or doc.get("custom_invoice_note"))
+# 	if note or doc.get("e_inv_note"):
+# 		_add(root, "cbc", "Note", note or doc.get("e_inv_note"))
 # 	currency = profile.currency or doc.currency
 # 	_add(root, "cbc", "DocumentCurrencyCode", currency)
 # 	if doc.get("po_no"):
@@ -205,8 +205,8 @@
 
 # 	# payment means / terms
 # 	means_code = "30"
-# 	if doc.get("custom_payment_means_codes"):
-# 		means_code = profile.split_code(doc.custom_payment_means_codes)[0]
+# 	if doc.get("e_inv_payment_means"):
+# 		means_code = profile.split_code(doc.e_inv_payment_means)[0]
 # 	pm = _add(root, "cac", "PaymentMeans")
 # 	_add(pm, "cbc", "PaymentMeansCode", means_code)
 # 	if doc.get("payment_terms_template"):
@@ -257,7 +257,7 @@
 # 		tc = _add(st, "cac", "TaxCategory")
 # 		_add(tc, "cbc", "ID", category)
 # 		_add(tc, "cbc", "Percent", profile.num(rate))
-# 		reason = doc.get("custom_vat_exemption_reason_code")
+# 		reason = doc.get("e_inv_vat_exemption_reason")
 # 		if category in ("E", "AE", "O", "G", "K") and reason:
 # 			code, text = profile.split_code(reason)
 # 			_add(tc, "cbc", "TaxExemptionReasonCode", code)
@@ -447,8 +447,8 @@ def _line_tax(doc, item, profile):
 	"""(category code, rate %) for an invoice line."""
 	category = None
 	if item.get("item_tax_template"):
-		category = frappe.db.get_value("Item Tax Template", item.item_tax_template, "custom_vat_category")
-	category = profile.tax_category_code(category or doc.get("custom_vat_category") or "S")
+		category = frappe.db.get_value("Item Tax Template", item.item_tax_template, "e_inv_vat_category")
+	category = profile.tax_category_code(category or doc.get("e_inv_vat_category") or "S")
 
 	rate = 0.0
 	item_rates = item.get("item_tax_rate")
@@ -500,8 +500,8 @@ def build_ubl(doc, profile, supplier, customer, self_billing=False, note=None):
 		_add(root, "cbc", "DueDate", str(doc.due_date))
 	type_key = ("self_billed_credit_note" if is_credit else "self_billed_invoice") if self_billing else ("credit_note" if is_credit else "invoice")
 	_add(root, "cbc", "CreditNoteTypeCode" if is_credit else "InvoiceTypeCode", profile.invoice_type_codes[type_key])
-	if note or doc.get("custom_invoice_note"):
-		_add(root, "cbc", "Note", note or doc.get("custom_invoice_note"))
+	if note or doc.get("e_inv_note"):
+		_add(root, "cbc", "Note", note or doc.get("e_inv_note"))
 	currency = profile.currency or doc.currency
 	_add(root, "cbc", "DocumentCurrencyCode", currency)
 	if doc.get("po_no"):
@@ -522,8 +522,8 @@ def build_ubl(doc, profile, supplier, customer, self_billing=False, note=None):
 
 	# payment means / terms
 	means_code = "30"
-	if doc.get("custom_payment_means_codes"):
-		means_code = profile.split_code(doc.custom_payment_means_codes)[0]
+	if doc.get("e_inv_payment_means"):
+		means_code = profile.split_code(doc.e_inv_payment_means)[0]
 	pm = _add(root, "cac", "PaymentMeans")
 	_add(pm, "cbc", "PaymentMeansCode", means_code)
 	# BR-61: a credit transfer needs the payee's account (IBAN)
@@ -580,7 +580,7 @@ def build_ubl(doc, profile, supplier, customer, self_billing=False, note=None):
 		tc = _add(st, "cac", "TaxCategory")
 		_add(tc, "cbc", "ID", category)
 		_add(tc, "cbc", "Percent", profile.num(rate))
-		reason = doc.get("custom_vat_exemption_reason_code")
+		reason = doc.get("e_inv_vat_exemption_reason")
 		if category in ("E", "AE", "O", "G", "K") and reason:
 			code, text = profile.split_code(reason)
 			_add(tc, "cbc", "TaxExemptionReasonCode", code)

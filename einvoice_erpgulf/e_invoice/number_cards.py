@@ -5,7 +5,7 @@ import frappe
 def get_not_submitted_sales_invoices(filters: str | dict | None = None):
     """Count submitted Sales Invoices not yet sent for e-invoicing.
 
-    custom_einvoice_status defaults to "Not Submitted" on every invoice, so a plain
+    e_inv_status defaults to "Not Submitted" on every invoice, so a plain
     count would include every company on the site. Count only companies that have
     an E-Invoice Settings row ticked Use for Submission, the same check submission uses.
     """
@@ -14,7 +14,7 @@ def get_not_submitted_sales_invoices(filters: str | dict | None = None):
     )
     route_filters = {
         "docstatus": 1,
-        "custom_einvoice_status": "Not Submitted",
+        "e_inv_status": "Not Submitted",
         "company": ["in", companies],
     }
 

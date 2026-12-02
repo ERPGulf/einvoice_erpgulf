@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | **A provider layer** | The taxpayer connects to a provider, not directly to a government endpoint. Several providers compete; the customer may switch. | `core/base.py` (the adapter contract), `countries/<cc>/providers/` |
 | **A structured document standard** | UBL (or CII) with a published semantic model: Peppol PINT, Peppol BIS 3.0 / EN 16931, or a national specialisation of one | `core/standards/`, `countries/<cc>/profile.py` |
-| **A status lifecycle** | The provider reports back: delivered, reported to the authority, rejected, failed | `core/status_sync.py`, `custom_reporting_status`, the ribbon |
+| **A status lifecycle** | The provider reports back: delivered, reported to the authority, rejected, failed | `core/status_sync.py`, `e_inv_reporting_status`, the ribbon |
 
 A country with all three ports as a profile plus adapters. A country missing the first — a single government endpoint every taxpayer must integrate with directly — is a **clearance platform** and belongs in a separate app (that is the ZATCA model). A country missing the second (unstructured PDF or EDI only) is not e-invoicing in this sense.
 

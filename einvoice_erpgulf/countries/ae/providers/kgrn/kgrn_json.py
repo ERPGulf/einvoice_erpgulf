@@ -131,7 +131,7 @@ def _peppol_tin(value):
 def invoice_type_code(doc):
 	if _is_self_billed(doc):
 		return "261" if doc.is_return else "389"
-	out_of_scope = vat_category_code(doc.get("custom_vat_category")) == "O" if doc.get("custom_vat_category") else False
+	out_of_scope = vat_category_code(doc.get("e_inv_vat_category")) == "O" if doc.get("e_inv_vat_category") else False
 	if doc.is_return:
 		return "81" if out_of_scope else "381"
 	return "480" if out_of_scope else "380"
@@ -148,7 +148,7 @@ def _due_date(doc, flags):
 
 
 def _invoice_period(doc, flags):
-	freq = _s(doc.get("custom_frequency_billing_code_list"))
+	freq = _s(doc.get("e_inv_billing_frequency"))
 	summary = flags[3] == "1"
 	if summary and not freq:
 		frappe.throw(_("Frequency of Billing is mandatory for a Summary Invoice (00010000)."))
@@ -166,11 +166,11 @@ def _billing_reference(doc):
 	if doc.return_against:
 		ref_id = doc.return_against
 		ref_date = _date(frappe.db.get_value(doc.doctype, doc.return_against, "posting_date"))
-	elif doc.get("custom_return_against_for_einvoice"):
-		ref_id = doc.custom_return_against_for_einvoice
+	elif doc.get("e_inv_return_against"):
+		ref_id = doc.e_inv_return_against
 	if not ref_id:
 		frappe.throw(_("A credit note needs Return Against (or Return Against for E-Invoice)."))
-	reason = doc.get("custom_credit_note_reason_code")
+	reason = doc.get("e_inv_credit_note_reason")
 	if not reason:
 		frappe.throw(_("Select a Credit Note Reason Code on {0}.").format(doc.name))
 	return [{
@@ -383,11 +383,11 @@ def _payment_means_code(doc):
 	if doc.get("mode_of_payment"):
 		modes.append(doc.mode_of_payment)
 	for mode in modes:
-		value = frappe.db.get_value("Mode of Payment", mode, "custom_payment_means_codes")
+		value = frappe.db.get_value("Mode of Payment", mode, "e_inv_payment_means")
 		if value:
 			return split_code(value)[0]
-	if doc.get("custom_payment_means_codes"):  # Purchase Invoice field
-		return split_code(doc.custom_payment_means_codes)[0]
+	if doc.get("e_inv_payment_means"):  # Purchase Invoice field
+		return split_code(doc.e_inv_payment_means)[0]
 	return "30"  # credit transfer
 
 
@@ -438,17 +438,17 @@ def _line_tax(doc, item):
 	default_rate = flt(doc.taxes[0].rate) if doc.get("taxes") else 0
 	if item.item_tax_template:
 		tpl = frappe.get_cached_doc("Item Tax Template", item.item_tax_template)
-		label = tpl.get("custom_vat_category")
+		label = tpl.get("e_inv_vat_category")
 		if not label:
 			frappe.throw(_("Set VAT Category on Item Tax Template {0}.").format(tpl.name))
 		rate = flt(tpl.taxes[0].tax_rate) if tpl.taxes else default_rate
-		exemption, rcm = tpl.get("custom_vat_exemption_reason_code"), tpl.get("custom_rcm_nature_code")
+		exemption, rcm = tpl.get("e_inv_vat_exemption_reason"), tpl.get("e_inv_rcm_nature")
 	else:
-		label = doc.get("custom_vat_category")
+		label = doc.get("e_inv_vat_category")
 		if not label:
 			frappe.throw(_("Set VAT Category on {0} or an Item Tax Template on every item.").format(doc.name))
 		rate = default_rate
-		exemption, rcm = doc.get("custom_vat_exemption_reason_code"), doc.get("custom_rcm_nature_code")
+		exemption, rcm = doc.get("e_inv_vat_exemption_reason"), doc.get("e_inv_rcm_nature")
 
 	cat = vat_category_code(label)
 	if cat in ("Z", "E", "O"):
@@ -459,10 +459,10 @@ def _line_tax(doc, item):
 
 
 def _line(doc, idx, item):
-	type_code = split_code(item.get("custom_item_type_codes"))[0] if item.get("custom_item_type_codes") else ""
+	type_code = split_code(item.get("e_inv_item_type"))[0] if item.get("e_inv_item_type") else ""
 	if not type_code:
 		frappe.throw(_("Row {0}: set Item Type (Goods / Services / Both) on {1}.").format(idx, item.item_name))
-	hs, sac = _s(item.get("custom_hs_code_")), _s(item.get("custom_sac_code"))
+	hs, sac = _s(item.get("e_inv_hs_code")), _s(item.get("e_inv_sac_code"))
 	if type_code in ("G", "B") and not hs:
 		frappe.throw(_("Row {0}: HS code missing for {1}.").format(idx, item.item_name))
 	if type_code in ("S", "B") and not sac:
@@ -556,7 +556,7 @@ def build_kgrn_payload(doc, settings, profile, push_state="submit"):
 	else:
 		po = doc.get("po_no")
 		so = next((i.sales_order for i in doc.items if i.get("sales_order")), "") if po else ""
-	if (_s(doc.get("custom_frequency_billing_code_list")) == "OTH") and not doc.get("custom_invoice_note"):
+	if (_s(doc.get("e_inv_billing_frequency")) == "OTH") and not doc.get("e_inv_note"):
 		frappe.throw(_("Invoice Note is mandatory when Frequency of Billing is OTH."))
 
 	prepaid = _n(doc.get("total_advance"))
@@ -574,7 +574,7 @@ def build_kgrn_payload(doc, settings, profile, push_state="submit"):
 		"IssueTime": _time(doc.posting_time),
 		"DueDate": _due_date(doc, flags),
 		"InvoiceTypeCode": invoice_type_code(doc),
-		"Note": _s(doc.get("custom_invoice_note")),
+		"Note": _s(doc.get("e_inv_note")),
 		"DocumentCurrencyCode": (doc.currency or "AED").upper(),
 		"VATCurrencyCode": profile.currency if foreign else "",
 		"AccountingCost": _s(doc.get("cost_center")),
@@ -592,7 +592,7 @@ def build_kgrn_payload(doc, settings, profile, push_state="submit"):
 		"Receivingadvicereference": "",
 		"TotalVATamountinAccountingCurrency": str(_n(doc.base_total_taxes_and_charges)) if foreign else "",
 		"Customsreferencenumber": "",
-		"FrequencyofBilling": _s(doc.get("custom_frequency_billing_code_list")),
+		"FrequencyofBilling": _s(doc.get("e_inv_billing_frequency")),
 		"ContractDocumentReference.Number": "",
 		"ContractValue": "",
 		"LotReference": "",

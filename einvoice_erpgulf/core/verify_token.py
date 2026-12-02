@@ -73,7 +73,7 @@ def fetch_document_status(doc):
 	if not reporting_status:
 		reporting_status = adapter.get_status_from_document_status(body)
 	if reporting_status:
-		doc.db_set("custom_reporting_status", reporting_status)
+		doc.db_set("e_inv_reporting_status", reporting_status)
 
 	return {"http_status": http_status, "response": body, "reporting_status": reporting_status}
 

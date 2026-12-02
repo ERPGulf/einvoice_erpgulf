@@ -252,7 +252,7 @@
    "format": "{} Failed",
    "label": "Failed Sales Invoices",
    "link_to": "Sales Invoice",
-   "stats_filter": "[[\"Sales Invoice\", \"docstatus\", \"=\", 1], [\"Sales Invoice\", \"custom_reporting_status\", \"in\", [\"failed\", \"rejected\"]]]",
+   "stats_filter": "[[\"Sales Invoice\", \"docstatus\", \"=\", 1], [\"Sales Invoice\", \"e_inv_reporting_status\", \"in\", [\"failed\", \"rejected\"]]]",
    "type": "DocType"
   },
   {

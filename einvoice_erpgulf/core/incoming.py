@@ -48,7 +48,7 @@ def _payment_means_option(code):
     defined"). Returns None if the field or a matching option doesn't exist."""
     if not code:
         return None
-    field = frappe.get_meta("Purchase Invoice").get_field("custom_payment_means_codes")
+    field = frappe.get_meta("Purchase Invoice").get_field("e_inv_payment_means")
     if not field:
         return None
 
@@ -156,10 +156,10 @@ def create_purchase_invoice_from_fta(docname: str):
         # update_stock removed — avoids stock account/warehouse mismatch error
 
         # Set document identifier if custom field exists
-        if frappe.db.exists("Custom Field", {"dt": "Purchase Invoice", "fieldname": "custom_document_id"}):
+        if frappe.db.exists("Custom Field", {"dt": "Purchase Invoice", "fieldname": "e_inv_document_id"}):
             # Same Document ID as the E-Invoice Incoming Invoice record, so
             # "Match & Approve" can find it again.
-            pi.custom_document_id = uae_doc.document_id or parsed.get("document_id")
+            pi.e_inv_document_id = uae_doc.document_id or parsed.get("document_id")
 
         # Exchange rate
         if parsed.get("conversion_rate"):
@@ -238,7 +238,7 @@ def create_purchase_invoice_from_fta(docname: str):
         # needs the full option ("1 - Instrument not defined")
         pm_option = _payment_means_option(parsed.get("payment_means_code"))
         if pm_option:
-            pi.custom_payment_means_codes = pm_option
+            pi.e_inv_payment_means = pm_option
 
         # 9. Insert as Draft only — never 
         if uae_doc.submit_response:
@@ -257,10 +257,10 @@ def create_purchase_invoice_from_fta(docname: str):
             if not isinstance(invoice_status, str):
                 invoice_status = None
             if reporting_status:
-                pi.custom_reporting_status = reporting_status.title()
+                pi.e_inv_reporting_status = reporting_status.title()
 
             if invoice_status:
-                pi.custom_einvoice_status = invoice_status.title()
+                pi.e_inv_status = invoice_status.title()
 
     
         pi.flags.ignore_permissions = True

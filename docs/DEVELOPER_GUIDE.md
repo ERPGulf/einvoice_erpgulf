@@ -125,16 +125,17 @@ einvoice_erpgulf/einvoice_erpgulf/
 ├── countries/
 │   ├── ae/
 │   │   ├── profile.py            # AeProfile(PintProfile): 0235, TIN from TRN, emirates, VAT codes, PINT-AE IDs
-│   │   ├── fixtures/custom_field.json   # UAE-only fields and labels (Emirate, FZ beneficiary, RCM codes…)
+│   │   ├── custom_fields.py             # UAE-only invoice fields (transaction type, exemption, RCM codes…)
+│   │   ├── fixtures/custom_field.json   # UAE-only fields and labels on Address, Customer, Supplier (Emirate, FZ beneficiary…)
 │   │   └── providers/
 │   │       ├── flick/            # adapter.py, sales_json.py, purchase_json.py
 │   │       ├── marmin/adapter.py
 │   │       └── suntech/adapter.py
-│   ├── om/   profile.py, fixtures/, providers/      # Oman (PINT-OM)
+│   ├── om/   profile.py, custom_fields.py, fixtures/, providers/   # Oman (PINT-OM)
 │   └── be/   profile.py, fixtures/, providers/      # Belgium (BIS 3.0)
 │
 ├── e_invoice/                    # the Frappe module: doctypes, dashboard page, reports, workspace
-├── fixtures/custom_field.json    # shared custom fields (generic names: custom_einvoice_*)
+├── fixtures/custom_field.json    # shared Company / Customer / Supplier / E-Invoice Settings fields
 └── public/js/                    # form scripts: buttons, ribbon (einvoice_common.js), tooltips, bulk submit
 ```
 
@@ -154,7 +155,7 @@ Before anyone opens an editor, set expectations: most of the app does not care w
 
 - **The invoice data itself.** TRN, emirate, VAT category, UOM, type code, rounding — all of it comes from `profile.py` and the same Company/Customer/Address/Item fields. Every existing adapter builds its payload from the same `profile.py` calls; only the JSON key names differ.
   *On screen:* the same master data serves every ASP; switch the Company dropdown and nothing in the masters needs editing.
-- **The user experience.** Submit, the "E-Invoice Response" popup, the corner ribbon, Fetch Status, XML/PDF attachments, the cancel block, Webhook Logs, Incoming Invoices — identical for every ASP, because it is all common code reading `custom_reporting_status` and `custom_document_id`.
+- **The user experience.** Submit, the "E-Invoice Response" popup, the corner ribbon, Fetch Status, XML/PDF attachments, the cancel block, Webhook Logs, Incoming Invoices — identical for every ASP, because it is all common code reading `e_inv_reporting_status` and `e_inv_document_id`.
   *On screen:* an invoice sent through one ASP and one sent through another look the same in the list and on the form.
 - **The scheduler.** `sync_pending_invoices` runs every five minutes for every registered provider and calls *your* `get_document_status`; you never write a scheduler.
 - **Settings storage.** One *E-Invoice Settings* row per ASP and company, with the same fields: client id, secret, base URL override, webhook secret, participant id, last test status. Your adapter reads them from `self.settings`; you don't add a doctype.
@@ -181,7 +182,7 @@ Before anyone opens an editor, set expectations: most of the app does not care w
 - ASPs with per-company (multi-tenant) credentials rather than one account — Provider Settings is already keyed by company.
 - ASPs that require pre-registration of the customer's endpoint ID before the first invoice — do it inside `verify_auth` or `update_participant`; no common-code change.
 - Rate limits and batch submission — the adapter can queue inside `submit_invoice`; the invoice still shows "Sent to ASP" until status arrives.
-- Replacing an ASP for an existing customer — change the Company dropdown; old invoices keep their `custom_document_id` and ribbon, new ones go through the new adapter.
+- Replacing an ASP for an existing customer — change the Company dropdown; old invoices keep their `e_inv_document_id` and ribbon, new ones go through the new adapter.
 
 **The one-line rule:** if a change you are about to make is not inside `countries/<cc>/providers/<asp>/`, stop — either the thing is already common code, or it belongs in `profile.py` for everyone.
 
@@ -215,12 +216,12 @@ Copy the newest, most complete adapter under `countries/ae/providers/` as a star
 1. **Auth** — `_fetch_token()`, `get_auth_headers()`, `verify_auth()`: read `client_id` / `get_password("client_secret")` from `self.settings`, call the token URL, return the token; `verify_auth` should request a fresh token and set `last_test_status` / `last_test_on`. Always pass `timeout=`.
    *On screen:* Provider Settings → Verify → Last Test Status turns Success.
 2. **Submit** — `_build_payload()` and `submit_invoice()`: map Sales/Purchase Invoice, Company, Customer/Supplier and Address fields into the ASP's JSON using `profile.py` helpers, call `self.save_outgoing_payload(doc, payload)`, POST, return `parse_submit_response()` with the document id and status.
-   *On screen:* submit a Sales Invoice → "E-Invoice Response" popup, ribbon "Sent to ASP", `custom_document_id` filled, payload file attached.
+   *On screen:* submit a Sales Invoice → "E-Invoice Response" popup, ribbon "Sent to ASP", `e_inv_document_id` filled, payload file attached.
 3. **Status** — `get_document_status()` and `get_status_from_document_status()`: GET by document id, map the ASP's wording to the app's reporting statuses.
    *On screen:* the ribbon moving to "FTA Reported" / "FTA Pending" / "FTA Rejected" within five minutes (scheduler), or immediately via the status button.
 4. **Documents** — `get_document_xml()` / `get_document_pdf()`: download; the common code attaches.
    *On screen:* XML and PDF attachments on the invoice.
-5. **Webhook and incoming** — a whitelisted guest method that verifies the request with `webhook_secret`, logs the call, finds the invoice by `custom_document_id` and updates its status; `parse_incoming_invoice()` for received invoices.
+5. **Webhook and incoming** — a whitelisted guest method that verifies the request with `webhook_secret`, logs the call, finds the invoice by `e_inv_document_id` and updates its status; `parse_incoming_invoice()` for received invoices.
    *On screen:* *E-Invoice Webhook Log* (one row per call), *E-Invoice Incoming Invoice*, and the Webhook URL on Provider Settings.
 
 A minimal skeleton:
@@ -270,7 +271,7 @@ class NewAspAdapter(BaseAdapter):
         process = p.process_self_billing if doctype == "Purchase Invoice" else p.process_billing
         lines = [{
             "amount": p.money(item.net_amount),
-            "vat_category": p.tax_category_code(doc.custom_vat_category),
+            "vat_category": p.tax_category_code(doc.e_inv_vat_category),
         } for item in doc.items]
         ...
 ```
@@ -282,16 +283,16 @@ Each ASP sends webhooks differently, so the listener lives inside that ASP's ada
 1. A whitelisted guest method receives the POST, e.g. `providers.<asp>.adapter.<asp>_webhook_listener`.
 2. It verifies the request with the ASP's method (JWT, HMAC signature, UUID) using `webhook_secret` from Provider Settings. A listener that trusts the payload without verification will not be merged; if the ASP cannot sign, treat the payload as a pointer and re-fetch the status from the ASP before writing to any invoice.
 3. It writes a row to E-Invoice Webhook Log.
-4. It finds the invoice by `custom_document_id`, updates `custom_reporting_status` and attaches the XML/PDF when ready.
+4. It finds the invoice by `e_inv_document_id`, updates `e_inv_reporting_status` and attaches the XML/PDF when ready.
 5. For a received invoice, it creates a E-Invoice Incoming Invoice record.
 
 Webhooks can be missed, especially when the ASP doesn't retry. `status_sync.sync_pending_invoices` (scheduled every 5 minutes in `hooks.py`) already covers every ASP: it picks submitted invoices from the last 7 days that are not final yet or still miss their XML/PDF, and calls the company's adapter. A new ASP needs no scheduler entry of its own; it only needs a working `get_document_status`, plus the class flags from section 1 if its behaviour differs.
 
 ## 7. Custom fields — usually none
 
-The app's custom fields (`custom_document_id`, `custom_reporting_status`, `custom_einvoice_status`, TRN, emirate, VAT category…) live in `fixtures/custom_field.json` under module `einvoice_erpgulf` and already cover what PINT-AE needs. Only add a field if the ASP requires something no other ASP needs (like a profile id). Then give it *Depends On* for that provider, read it in your `_build_payload`, and export it to the same fixture.
+The app's fields already cover what PINT-AE needs. Sales / Purchase Invoice and item fields (`e_inv_document_id`, `e_inv_reporting_status`, `e_inv_status`, VAT category…) are defined in code in `core/custom_fields.py`, a country's invoice codes in `countries/<cc>/custom_fields.py`; Company, Customer, Supplier and Address fields (TRN, emirate…) are fixtures. Only add a field if the ASP requires something no other ASP needs (like a profile id). Then give it *Depends On* for that provider, read it in your `_build_payload`, and add it to the matching `CUSTOM_FIELDS` (invoice) or fixture (other doctypes).
 
-**On screen:** *Customize Form* → Sales Invoice / Company / Address → fields whose names start with `custom_` and module `einvoice_erpgulf`.
+**On screen:** *Customize Form* → Sales Invoice: the invoice fields are system-generated, like standard fields. Company / Customer / Address → fields whose names start with `custom_` and module `E-Invoice`.
 
 ## 8. Configure and switch on
 
