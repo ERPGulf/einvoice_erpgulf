@@ -76,7 +76,7 @@ The app has no country field of its own. It reads the standard ERPNext field **C
 
 1. Pick the standard: `PintProfile` (`core/standards/pint`) for Peppol PINT markets — UAE, Oman, Singapore, Malaysia, Australia/NZ, Japan; `EN16931Profile` (`core/standards/en16931`) for Peppol BIS 3.0 in Europe. A country that uses neither (CII / Factur-X, a clearance platform) needs a new folder under `core/standards/` first.
 2. Write `countries/<cc>/profile.py` subclassing it, setting only what is national: `country_code`, `country_name`, `authority_short`, `provider_label`, `currency` and `currency_decimals`, `endpoint_scheme`, `endpoint_id_from_tax_id`, `region_field` / `region_codes` / `region_required`, `pint_suffix` (PINT), `validate_document` for national rules. `countries/om/profile.py` is the shortest example, `countries/be/profile.py` the European one.
-3. Add the country's own fields: Sales / Purchase Invoice fields in `countries/<cc>/custom_fields.py` (a `CUSTOM_FIELDS` dict, hanging off the E-Invoice section's column break), the others in `countries/<cc>/fixtures/custom_field.json` (a region field on Address, national registration fields) and any shared field whose label should differ in that country (for example a country-specific label on `Customer-custom_legal_registration_identifier_type`).
+3. Add the country's own fields in `countries/<cc>/custom_fields.py` (a `CUSTOM_FIELDS` dict: invoice codes hanging off the E-Invoice section's column break, national registration fields on Customer / Supplier), a region field on Address in `countries/<cc>/fixtures/custom_field.json` and any shared field whose label should differ in that country (for example a country-specific label on `Customer-e_inv_legal_registration_identifier_type`).
 4. Register it in `hooks.py`: one line in `einvoice_countries` (key = the country name as on Company → Country) and an empty `"<CC>": {}` block in `einvoice_providers`.
 5. Add providers as above.
 6. Create a Company with that Country and run `bench --site <site> migrate`: the country fields are installed only for countries that have a Company, so a Belgian site never sees an Emirate field.
@@ -152,10 +152,10 @@ einvoice_erpgulf/einvoice_erpgulf/
 ├── countries/
 │   ├── ae/  profile.py  custom_fields.py  fixtures/  providers/flick  marmin  suntech  acube  (fynamics)
 │   ├── om/  profile.py  custom_fields.py  fixtures/  providers/
-│   └── be/  profile.py  fixtures/  providers/acube
+│   └── be/  profile.py  providers/acube
 ├── e_invoice/                     # the Frappe module: doctypes, dashboard page, reports, workspace
-├── fixtures/custom_field.json     # shared Company / Customer / Supplier fields (invoice fields are in core/custom_fields.py)
-├── public/js/                     # form scripts: buttons, ribbon, tooltips, bulk submit
+├── fixtures/custom_field.json     # Company Country and Environment; every other field is in core/custom_fields.py
+├── public/js/                     # form scripts: buttons, tooltips, bulk submit
 └── migrate_from_uae_erpgulf.py    # one-off site migration
 ```
 

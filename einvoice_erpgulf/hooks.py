@@ -35,9 +35,8 @@ add_to_apps_screen = [
 #
 # To add a country:
 #   1. write countries/<cc>/profile.py (subclass PintProfile or EN16931Profile)
-#   2. add its own fields: Sales / Purchase Invoice fields in
-#      countries/<cc>/custom_fields.py (CUSTOM_FIELDS), the others in
-#      countries/<cc>/fixtures/custom_field.json
+#   2. add its own fields in countries/<cc>/custom_fields.py (CUSTOM_FIELDS),
+#      and a region field on Address in countries/<cc>/fixtures/custom_field.json
 #   3. add one line here
 #   4. add an empty "<CC>": {} block under einvoice_providers below
 #   5. bench --site <site> migrate   (installs the country fields for

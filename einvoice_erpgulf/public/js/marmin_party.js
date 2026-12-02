@@ -4,7 +4,7 @@ function uae_toggle_marmin_profile_id(frm) {
     frappe.call({
         method: "einvoice_erpgulf.countries.ae.providers.marmin.adapter.is_marmin_active",
         callback: function (r) {
-            frm.toggle_display("custom_marmin_profile_id", !!r.message);
+            frm.toggle_display("e_inv_marmin_profile_id", !!r.message);
         },
     });
 }

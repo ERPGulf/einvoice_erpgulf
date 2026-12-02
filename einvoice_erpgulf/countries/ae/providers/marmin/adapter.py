@@ -729,7 +729,7 @@ class MarminAdapter(BaseAdapter):
                 ).format(doc.supplier)
             )
 
-        endpoint_id = supplier_doc.custom_peppol_id
+        endpoint_id = supplier_doc.e_inv_peppol_id
         if not endpoint_id:
             frappe.throw(
                 _(
@@ -766,9 +766,9 @@ class MarminAdapter(BaseAdapter):
             }
 
         
-        registration_type = supplier_doc.custom_legal_registration_identifier_type
+        registration_type = supplier_doc.e_inv_legal_registration_identifier_type
         if registration_type == "Commercial/Trade license":
-            if not supplier_doc.custom_trade_license_number:
+            if not supplier_doc.e_inv_trade_license_number:
                 frappe.throw(
                     _(
                         "Supplier {0}'s Legal Registration Identifier Type is "
@@ -776,7 +776,7 @@ class MarminAdapter(BaseAdapter):
                         "empty - Marmin requires both together."
                     ).format(doc.supplier)
                 )
-            if not supplier_doc.custom_legal_registration_authority:
+            if not supplier_doc.e_inv_legal_registration_authority:
                 frappe.throw(
                     _(
                         "Supplier {0}'s Legal Registration Identifier Type is "
@@ -787,16 +787,16 @@ class MarminAdapter(BaseAdapter):
                     ).format(doc.supplier)
                 )
             party["scheme_agency_id"] = "TL"
-            party["company_id"] = supplier_doc.custom_trade_license_number
-            party["authority_name"] = supplier_doc.custom_legal_registration_authority
+            party["company_id"] = supplier_doc.e_inv_trade_license_number
+            party["authority_name"] = supplier_doc.e_inv_legal_registration_authority
         elif registration_type:
             
             pass
 
         # The supplier's own Marmin Business Profile ID - only if this
         # supplier is also on Marmin (Supplier > Marmin Profile ID).
-        if supplier_doc.get("custom_marmin_profile_id"):
-            party["profile_id"] = supplier_doc.custom_marmin_profile_id
+        if supplier_doc.get("e_inv_marmin_profile_id"):
+            party["profile_id"] = supplier_doc.e_inv_marmin_profile_id
 
         return party
 
@@ -1006,7 +1006,7 @@ class MarminAdapter(BaseAdapter):
                 ).format(doc.customer)
             )
 
-        endpoint_id = customer_doc.custom_peppol_id
+        endpoint_id = customer_doc.e_inv_peppol_id
         if not endpoint_id:
             frappe.throw(
                 _(

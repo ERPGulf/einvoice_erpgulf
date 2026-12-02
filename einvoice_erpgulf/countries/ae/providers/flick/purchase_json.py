@@ -379,13 +379,13 @@ def validate_receiving_party_fields(
     if not address_data.email_id:
         errors.append("IBR-011: Electronic email id (IBT-049) MUST be provided in customer address")
     if is_credit_note :
-        if not customer_doc.custom_trade_license_number:
+        if not customer_doc.e_inv_trade_license_number:
             errors.append(
                 "IBR-136-ae: Legal registration identifier (IBT-047) "
                 "MUST be present for Credit Note or Out of Scope invoice in customer master"
             )
     if transaction_type_code != "XXXXXXX1":  # Not export
-        if not customer_doc.tax_id and not customer_doc.custom_trade_license_number:
+        if not customer_doc.tax_id and not customer_doc.e_inv_trade_license_number:
             errors.append(
                 "IBR-135-ae: Either VAT identifier (IBT-048) "
                 "or legal identifier (IBT-046) MUST be present in customer master"
@@ -400,7 +400,7 @@ def validate_receiving_party_fields(
     #             )
     #         break
     if transaction_type_code and transaction_type_code.startswith("1"):
-        if not customer_doc.custom_fz_beneficiary_id:
+        if not customer_doc.e_inv_fz_beneficiary_id:
             errors.append(
                 "IBR-007-ae: FZ Beneficiary ID (BTAE-01) MUST be provided "
                 "for Free Trade Zone transaction in customer master"
@@ -734,7 +734,7 @@ def build_uae_invoice_json(invoice_number):
         )
     receiving_party = {
                 "trade_name":  customer_doc.supplier_name,
-                "peppol_id": format_peppol_id(customer_doc.custom_peppol_id or customer_doc.tax_id),
+                "peppol_id": format_peppol_id(customer_doc.e_inv_peppol_id or customer_doc.tax_id),
                 "street_address": address_data.address_line1,
                 "city_address": address_data.city,
                 "additional_street_address": address_data.address_line2,
@@ -759,13 +759,13 @@ def build_uae_invoice_json(invoice_number):
     if customer_doc.tax_id:
         identifiers["AE:VAT"] = {"value": customer_doc.tax_id}
 
-    reg_type = customer_doc.get("custom_legal_registration_identifier_type")
+    reg_type = customer_doc.get("e_inv_legal_registration_identifier_type")
     if reg_type:
-        if not customer_doc.get("custom_trade_license_number"):
+        if not customer_doc.get("e_inv_trade_license_number"):
             frappe.throw(_("Legal Registration Number is mandatory on Supplier {0}").format(customer_doc.name))
         scheme = LEGAL_REGISTRATION_TYPES.get(reg_type, "TL")
-        entry = {"value": customer_doc.custom_trade_license_number}
-        auth = (customer_doc.get("custom_legal_registration_authority") or "").strip()
+        entry = {"value": customer_doc.e_inv_trade_license_number}
+        auth = (customer_doc.get("e_inv_legal_registration_authority") or "").strip()
         if auth:
             entry["authority_name"] = auth
         identifiers[f"AE:{scheme}"] = entry
@@ -777,14 +777,14 @@ def build_uae_invoice_json(invoice_number):
 
     receiving_party["identifiers"] = identifiers
     if is_ftz:
-        if not customer_doc.custom_fz_beneficiary_id:
+        if not customer_doc.e_inv_fz_beneficiary_id:
             frappe.throw(_(
                 "FZ Beneficiary ID (BTAE-01) is mandatory for "
                 "Free Trade Zone transactions (1XXXXXX)"
             ))
 
         receiving_party["fz_beneficiary_id"] = (
-            customer_doc.custom_fz_beneficiary_id
+            customer_doc.e_inv_fz_beneficiary_id
         )
 
     

@@ -1,11 +1,12 @@
-"""UAE fields on Sales / Purchase Invoice and Item Tax Template, defined in code.
+"""UAE fields on Sales / Purchase Invoice, Item Tax Template, Customer and
+Supplier, defined in code.
 
 Installed by core/setup.py sync_country_fields() only when a Company is in
 the United Arab Emirates. On the invoices they sit in column 2 of the
 E-Invoice section, hanging off the shared column break (core/custom_fields.py).
 """
 
-from einvoice_erpgulf.core.custom_fields import INVOICE_COLUMN
+from einvoice_erpgulf.core.custom_fields import INVOICE_COLUMN, LEGAL_REGISTRATION_TYPES
 
 TRANSACTION_TYPES = (
 	"\n1XXXXXX : Free trade zone transaction\nX1XXXXX : Deemed supply transaction"
@@ -76,7 +77,47 @@ def invoice_fields(doctype):
 	]
 
 
+def party_fields(insert_after):
+	"""How a Customer or Supplier is registered: Trade License, Emirates ID, and
+	so on, and its free zone beneficiary ID."""
+	trade_license = 'eval:doc.e_inv_legal_registration_identifier_type == "Commercial/Trade license"'
+	return [
+		{
+			"fieldname": "e_inv_legal_registration_identifier_type",
+			"label": "Legal Registration Identifier Type",
+			"fieldtype": "Select",
+			"options": LEGAL_REGISTRATION_TYPES,
+			"insert_after": insert_after,
+		},
+		{
+			"fieldname": "e_inv_fz_beneficiary_id",
+			"label": "FZ Beneficiary ID",
+			"fieldtype": "Data",
+			"insert_after": "e_inv_legal_registration_identifier_type",
+			"translatable": 0,
+		},
+		{
+			"fieldname": "e_inv_trade_license_number",
+			"label": "Trade License Number",
+			"fieldtype": "Data",
+			"insert_after": "e_inv_fz_beneficiary_id",
+			"depends_on": trade_license,
+			"translatable": 0,
+		},
+		{
+			"fieldname": "e_inv_legal_registration_authority",
+			"label": "Legal Registration Authority",
+			"fieldtype": "Data",
+			"insert_after": "e_inv_trade_license_number",
+			"depends_on": trade_license,
+			"translatable": 0,
+		},
+	]
+
+
 CUSTOM_FIELDS = {
+	"Customer": party_fields("opportunity_name"),
+	"Supplier": party_fields("country"),
 	"Sales Invoice": invoice_fields("Sales Invoice"),
 	"Purchase Invoice": invoice_fields("Purchase Invoice"),
 	# Used for rows with this template; the invoice's own code is the fallback.

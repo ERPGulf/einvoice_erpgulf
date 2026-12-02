@@ -152,8 +152,8 @@ class FlickAdapter(BaseAdapter):
         address = frappe.get_doc("Address", address_name)
 
         identifiers = []
-        if company_doc.get("custom_trade_license_number"):
-            identifiers.append({"scheme_id": "OM:TL", "value": company_doc.custom_trade_license_number})
+        if company_doc.get("e_inv_trade_license_number"):
+            identifiers.append({"scheme_id": "OM:TL", "value": company_doc.e_inv_trade_license_number})
         if company_doc.tax_id:
             identifiers.append({"scheme_id": "OM:VAT", "value": company_doc.tax_id})
 

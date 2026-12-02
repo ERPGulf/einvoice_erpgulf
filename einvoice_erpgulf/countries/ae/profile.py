@@ -57,7 +57,7 @@ VAT_CATEGORY_LABELS = {
 	"n": "N",
 }
 
-# custom_legal_registration_identifier_type option -> BTAE-15/16 type code
+# e_inv_legal_registration_identifier_type option -> BTAE-15/16 type code
 LEGAL_REGISTRATION_TYPES = {
 	"Commercial/Trade license": "TL",
 	"Emirates ID": "EID",

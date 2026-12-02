@@ -122,7 +122,7 @@ def transaction_type_code(doc):
             title=_("Invalid Transaction Type Code"),
         )
     if code[:2] == "00":
-        b2c = doc.doctype == "Sales Invoice" and frappe.db.get_value("Customer", doc.customer, "custom_is_b2c_customer")
+        b2c = doc.doctype == "Sales Invoice" and frappe.db.get_value("Customer", doc.customer, "e_inv_is_b2c_customer")
         code = ("01" if b2c else "10") + code[2:]
     elif code[:2] == "11":
         frappe.throw(
@@ -161,8 +161,8 @@ def issuing_party(doc):
         frappe.throw("<br>".join(errors), title=_("Company Address Incomplete"))
 
     identifiers = []
-    if company.get("custom_trade_license_number"):
-        identifiers.append({"type": "TL", "value": company.custom_trade_license_number})
+    if company.get("e_inv_trade_license_number"):
+        identifiers.append({"type": "TL", "value": company.e_inv_trade_license_number})
 
     result = {
         "legal_name": company.company_name,
@@ -224,7 +224,7 @@ def receiving_party(doc):
     result = {
         "legal_name": party_name,
         "trade_name": party_name,
-        "peppol_id": format_peppol_id(party.get("custom_peppol_id") or party.tax_id, label),
+        "peppol_id": format_peppol_id(party.get("e_inv_peppol_id") or party.tax_id, label),
         "vat_number": party.tax_id or None,
         "street_address": address.address_line1,
         "additional_street_address": address.address_line2 or None,
@@ -243,10 +243,10 @@ def receiving_party(doc):
             frappe.throw(_("Invalid Oman special zone {0} on {1}").format(zone, address.name))
         result["country_subdivision_code"] = zone
 
-    trade_license = (party.get("custom_trade_license_number") or "").strip()
+    trade_license = (party.get("e_inv_trade_license_number") or "").strip()
     if trade_license:
         identifier = {"type": "TL", "value": trade_license}
-        authority = (party.get("custom_legal_registration_authority") or "").strip()
+        authority = (party.get("e_inv_legal_registration_authority") or "").strip()
         if authority:
             identifier["authority_name"] = authority
         result["identifiers"] = [identifier]

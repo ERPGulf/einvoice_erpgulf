@@ -218,13 +218,13 @@ class ACubeAdapter(BaseAdapter):
 		"""(identifier, scheme agency code, authority) for PartyLegalEntity/CompanyID.
 		Trade licence fields when filled, else the TIN (fallback)."""
 		value = (
-			party_doc.get("custom_trade_license_number")
+			party_doc.get("e_inv_trade_license_number")
 			or party_doc.get("custom_legal_registration_identifier")
 			or fallback
 		)
-		label = party_doc.get("custom_legal_registration_identifier_type") or "Commercial/Trade license"
+		label = party_doc.get("e_inv_legal_registration_identifier_type") or "Commercial/Trade license"
 		code = (getattr(self.profile, "legal_registration_types", {}) or {}).get(label, "TL")
-		return value, code, party_doc.get("custom_legal_registration_authority")
+		return value, code, party_doc.get("e_inv_legal_registration_authority")
 	def _apply_payment_means(self, root, doc):
 		"""PaymentMeansCode from the first payment row's Mode of Payment
 		(e_inv_payment_means, e.g. "10 - Cash"). For bank transfers the

@@ -328,10 +328,10 @@ class FynamicsAdapter(BaseAdapter):
     # ------------------------------------------------------------- parties
     def _legal_entity(self, party_doc, registration_name, required):
         """PartyLegalEntity from the party's own fields:
-        custom_legal_registration_identifier_type, custom_trade_license_number,
-        custom_legal_registration_authority."""
-        number = (party_doc.get("custom_trade_license_number") or "").strip()
-        reg_type = party_doc.get("custom_legal_registration_identifier_type")
+        e_inv_legal_registration_identifier_type, e_inv_trade_license_number,
+        e_inv_legal_registration_authority."""
+        number = (party_doc.get("e_inv_trade_license_number") or "").strip()
+        reg_type = party_doc.get("e_inv_legal_registration_identifier_type")
         if not number:
             if required:
                 frappe.throw(
@@ -352,7 +352,7 @@ class FynamicsAdapter(BaseAdapter):
             "RegistrationName": _s(registration_name),
             "CompanyID": number,
             "schemeAgencyID": scheme,
-            "schemeAgencyName": _s(party_doc.get("custom_legal_registration_authority")),
+            "schemeAgencyName": _s(party_doc.get("e_inv_legal_registration_authority")),
             "CompanyLegalForm": _s(party_doc.get("custom_company_legal_form")),
         }
 
@@ -431,7 +431,7 @@ class FynamicsAdapter(BaseAdapter):
         address = _get_address(doc.get("customer_address") or customer.get("customer_primary_address"))
         if not address:
             frappe.throw(_("Customer address not found for {0}").format(doc.customer))
-        peppol_id = customer.get("custom_peppol_id")
+        peppol_id = customer.get("e_inv_peppol_id")
         if not peppol_id:
             frappe.throw(_("Customer {0} has no Peppol ID set.").format(doc.customer))
         endpoint, scheme = _endpoint(peppol_id)
@@ -455,7 +455,7 @@ class FynamicsAdapter(BaseAdapter):
         address = _get_address(doc.get("supplier_address") or supplier.get("supplier_primary_address"))
         if not address:
             frappe.throw(_("Supplier address not found for {0}").format(doc.supplier))
-        peppol_id = supplier.get("custom_peppol_id")
+        peppol_id = supplier.get("e_inv_peppol_id")
         if not peppol_id:
             frappe.throw(_("Supplier {0} has no Peppol ID set.").format(doc.supplier))
         endpoint, scheme = _endpoint(peppol_id)

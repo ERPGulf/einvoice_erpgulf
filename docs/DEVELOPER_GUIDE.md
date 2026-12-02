@@ -125,18 +125,18 @@ einvoice_erpgulf/einvoice_erpgulf/
 ├── countries/
 │   ├── ae/
 │   │   ├── profile.py            # AeProfile(PintProfile): 0235, TIN from TRN, emirates, VAT codes, PINT-AE IDs
-│   │   ├── custom_fields.py             # UAE-only invoice fields (transaction type, exemption, RCM codes…)
-│   │   ├── fixtures/custom_field.json   # UAE-only fields and labels on Address, Customer, Supplier (Emirate, FZ beneficiary…)
+│   │   ├── custom_fields.py             # UAE-only fields: invoice codes (transaction type, exemption, RCM…), Customer / Supplier registration (FZ beneficiary…)
+│   │   ├── fixtures/custom_field.json   # Emirate on Address
 │   │   └── providers/
 │   │       ├── flick/            # adapter.py, sales_json.py, purchase_json.py
 │   │       ├── marmin/adapter.py
 │   │       └── suntech/adapter.py
 │   ├── om/   profile.py, custom_fields.py, fixtures/, providers/   # Oman (PINT-OM)
-│   └── be/   profile.py, fixtures/, providers/      # Belgium (BIS 3.0)
+│   └── be/   profile.py, providers/                 # Belgium (BIS 3.0)
 │
 ├── e_invoice/                    # the Frappe module: doctypes, dashboard page, reports, workspace
-├── fixtures/custom_field.json    # shared Company / Customer / Supplier / E-Invoice Settings fields
-└── public/js/                    # form scripts: buttons, ribbon (einvoice_common.js), tooltips, bulk submit
+├── fixtures/custom_field.json    # Company Country (Sales Invoice) and Environment (E-Invoice Settings); every other field is in core/custom_fields.py
+└── public/js/                    # form scripts: buttons, tooltips, bulk submit
 ```
 
 The rule has three parts. If the code mentions a provider's URL, field name or JSON key, it goes inside that provider's folder. If two providers of the same country would have to agree on it for the tax authority to accept both invoices (a code table, a rounding rule, how a tax number becomes a Peppol ID), it goes in that country's `profile.py` — or in `core/standards/` when every country on that standard shares it. If it works the same for every country and is about ERPNext rather than the invoice format (buttons, scheduler, attachments, logs), it stays in `core/`.
@@ -329,7 +329,7 @@ A country is a profile class plus one line in `hooks.py`; providers come after, 
 
 1. **Pick the standard.** PINT (`core/standards/pint`) for the UAE-style markets — Oman, Singapore, Malaysia, Australia/NZ, Japan. EN 16931 / BIS 3.0 (`core/standards/en16931`) for Europe. If the country uses neither (CII / Factur-X, a clearance platform), that is a new folder under `core/standards/` first.
 2. **Write `countries/<cc>/profile.py`.** Subclass the standard and set only what is national: `country_code`, `country_name`, `authority_short`, `provider_label`, `currency` and `currency_decimals`, `endpoint_scheme`, `endpoint_id_from_tax_id`, `region_field` / `region_codes` / `region_required`, `tax_codes` if narrower, `pint_suffix` (PINT) and `validate_document` for national rules. `countries/om/profile.py` is the shortest example; `countries/be/profile.py` shows a European one.
-3. **Add country fields** in `countries/<cc>/fixtures/custom_field.json` — the region field on Address if the country has one, and any national registration fields. Re-declaring a shared field there (for example `Customer-custom_legal_registration_identifier_type` with a country-specific label) changes its label on sites in that country. These are installed by `bench migrate` for every country that has a Company.
+3. **Add country fields** in `countries/<cc>/custom_fields.py` (a `CUSTOM_FIELDS` dict of `e_inv_*` fields: invoice codes, national registration fields on Customer / Supplier), and the region field on Address, if the country has one, in `countries/<cc>/fixtures/custom_field.json`. Re-declaring a shared field in the country's fixture (for example `Customer-e_inv_legal_registration_identifier_type` with a country-specific label) changes its label on sites in that country. These are installed by `bench migrate` for every country that has a Company.
 4. **Register** it: `einvoice_countries["<Country name as on Company.country>"] = "einvoice_erpgulf.countries.<cc>.profile.<Cc>Profile"` and an empty `"<CC>": {}` under `einvoice_providers`.
 5. **Providers.** Each is `countries/<cc>/providers/<name>/adapter.py`. If the same ASP is accredited in the new country, copy its adapter folder into `countries/<cc>/providers/<name>/`, adjust it for that country's API, and register it under the new country code. Never import from another country's folder. For a provider that takes UBL XML rather than JSON (every European access point), `submit_invoice` is `xml = self.build_ubl(doc)` followed by the POST; `core/standards/ubl/builder.py` does the document from the profile.
 6. **Test** with the Testing Guide section 10 (and section 9 for each of its providers) on a Company whose Country is the new one; the ribbon labels, dropdown wording and address validation should all read as that country's.

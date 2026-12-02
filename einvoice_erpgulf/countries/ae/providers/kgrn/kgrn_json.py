@@ -100,14 +100,14 @@ def _postal(addr, profile):
 
 def _legal_registration(party_doc):
 	"""(type code, number, authority) from the Company / Customer legal registration fields."""
-	number = _s(party_doc.get("custom_trade_license_number"))
+	number = _s(party_doc.get("e_inv_trade_license_number"))
 	if not number:
 		return ("", "", "")
-	label = party_doc.get("custom_legal_registration_identifier_type") or "Commercial/Trade license"
+	label = party_doc.get("e_inv_legal_registration_identifier_type") or "Commercial/Trade license"
 	return (
 		LEGAL_REGISTRATION_TYPES.get(label, "TL"),
 		number,
-		_s(party_doc.get("custom_legal_registration_authority")),
+		_s(party_doc.get("e_inv_legal_registration_authority")),
 	)
 
 
@@ -210,7 +210,7 @@ def _parties(doc, settings):
 			"label": _("Supplier"),
 			"name": _s(supplier.supplier_name),
 			"trn": _s(supplier.tax_id),
-			"endpoint": supplier.get("custom_peppol_id") or supplier.tax_id,
+			"endpoint": supplier.get("e_inv_peppol_id") or supplier.tax_id,
 			"address": _address(doc.get("supplier_address") or supplier.get("supplier_primary_address")),
 			"contact": _s(doc.get("contact_display") or supplier.supplier_name),
 			"phone": _s(doc.get("contact_mobile")),
@@ -224,7 +224,7 @@ def _parties(doc, settings):
 		"label": _("Customer"),
 		"name": _s(customer.customer_name),
 		"trn": _s(customer.tax_id),
-		"endpoint": customer.get("custom_peppol_id") or customer.tax_id,
+		"endpoint": customer.get("e_inv_peppol_id") or customer.tax_id,
 		"address": _address(doc.get("customer_address") or customer.get("customer_primary_address")),
 		"contact": _s(doc.get("contact_display") or customer.customer_name),
 		"phone": _s(doc.get("contact_mobile")),
@@ -541,7 +541,7 @@ def build_kgrn_payload(doc, settings, profile, push_state="submit"):
 
 	beneficiary = ""
 	if flags[0] == "1":
-		beneficiary = _s(counterpart.get("custom_fz_beneficiary_id"))
+		beneficiary = _s(counterpart.get("e_inv_fz_beneficiary_id"))
 		if not beneficiary:
 			frappe.throw(_("FZ Beneficiary ID is mandatory on {0} {1} for Free Trade Zone.").format(
 				counterpart.doctype, counterpart.name))
@@ -578,7 +578,7 @@ def build_kgrn_payload(doc, settings, profile, push_state="submit"):
 		"DocumentCurrencyCode": (doc.currency or "AED").upper(),
 		"VATCurrencyCode": profile.currency if foreign else "",
 		"AccountingCost": _s(doc.get("cost_center")),
-		"BuyerReference": _s(doc.get("custom_buyer_reference") or po or doc.name),
+		"BuyerReference": _s(doc.get("e_inv_buyer_reference") or po or doc.name),
 		"InvoicePeriod.StartDate": start,
 		"InvoicePeriod.EndDate": end,
 		"Invoicetransactiontypecode": flags,

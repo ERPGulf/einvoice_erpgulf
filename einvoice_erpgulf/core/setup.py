@@ -1,10 +1,10 @@
 """Install / migrate hooks.
 
 1. Shared fields come from core/custom_fields.py (Sales / Purchase Invoice,
-   items, Item Tax Template, Mode of Payment) and fixtures/custom_field.json
-   (the other doctypes).
-2. Country fields (countries/<cc>/custom_fields.py for the invoices,
-   countries/<cc>/fixtures/custom_field.json for the rest) are installed
+   items, Item Tax Template, Mode of Payment, Company, Customer, Supplier).
+2. Country fields (countries/<cc>/custom_fields.py, and
+   countries/<cc>/fixtures/custom_field.json for a region field on Address)
+   are installed
    here, only for countries that have at least one Company - a Belgian
    site never sees an Emirate field. Create the Company, then run
    ``bench --site <site> migrate`` (or Setup > E-Invoice > Install Country Fields).
@@ -216,6 +216,15 @@ _INVOICE_MOVES = {
 	"custom_om_vat_exemption_reason_code": "e_inv_om_vat_exemption_reason",
 	"custom_om_zero_rating_reason_code": "e_inv_om_zero_rating_reason",
 }
+_REGISTRATION_MOVES = {
+	"custom_legal_registration_identifier_type": "e_inv_legal_registration_identifier_type",
+	"custom_legal_registration_authority": "e_inv_legal_registration_authority",
+	"custom_trade_license_number": "e_inv_trade_license_number",
+}
+_PARTY_MOVES = {
+	"custom_peppol_id": "e_inv_peppol_id",
+	"custom_fz_beneficiary_id": "e_inv_fz_beneficiary_id",
+}
 FIELD_MOVES = {
 	"Item": _ITEM_MOVES,
 	"Item Tax Template": {
@@ -226,8 +235,20 @@ FIELD_MOVES = {
 		"custom_om_zero_rating_reason_code": "e_inv_om_zero_rating_reason",
 	},
 	"Mode of Payment": {"custom_payment_means_codes": "e_inv_payment_means"},
+	"Company": _REGISTRATION_MOVES,
+	"Customer": {
+		**_REGISTRATION_MOVES,
+		**_PARTY_MOVES,
+		"custom_is_b2c_customer": "e_inv_is_b2c_customer",
+	},
+	"Supplier": {
+		**_REGISTRATION_MOVES,
+		**_PARTY_MOVES,
+		"custom_marmin_profile_id": "e_inv_marmin_profile_id",
+	},
 	"Sales Invoice": {
 		**_INVOICE_MOVES,
+		"custom_buyer_reference": "e_inv_buyer_reference",
 		"custom_skip_validation_for_credit_note": "e_inv_skip_credit_note_validation",
 		"custom_return_against_for_einvoice": "e_inv_return_against",
 		"custom_section_break_nx3ls": None,

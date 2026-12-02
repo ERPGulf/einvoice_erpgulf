@@ -4,8 +4,9 @@ They are created by Frappe's create_custom_fields() on install and migrate,
 which marks them system-generated: they behave like standard fields and
 cannot be edited or deleted from Customize Form.
 
-The Sales / Purchase Invoice e-invoicing fields are defined here or, for
-one country only, in countries/<cc>/custom_fields.py, and every field name starts with
+The e-invoicing fields on the invoices, items, Item Tax Template, Mode of
+Payment, Company, Customer and Supplier are defined here or, for one country
+only, in countries/<cc>/custom_fields.py, and every field name starts with
 e_inv_. Values of the older custom_* fixture fields are copied across on
 migrate (core/setup.py FIELD_MOVES).
 
@@ -30,6 +31,8 @@ PAYMENT_MEANS = (
 MODE_OF_PAYMENT_MEANS = PAYMENT_MEANS.replace("\n55 ", "\n54 - Credit card\n55 ") + "\n68 - Online payment service"
 # Column break of the invoice's E-Invoice section; country codes anchor on it.
 INVOICE_COLUMN = "e_inv_column"
+# Legal registration type of a Company, Customer or Supplier (BTAE-15/16).
+LEGAL_REGISTRATION_TYPES = "Commercial/Trade license\nEmirates ID\nPassport\nCabinet decision"
 VAT_CATEGORIES = "S - Standard rated\nZ - Zero rated\nE - Exempt from tax\nAE - VAT Reverse Charge\nO - Not subject to VAT\nN - Margin scheme"
 
 GOODS = 'eval:["G - Goods", "B - Both"].includes(doc.e_inv_item_type)'
@@ -136,6 +139,17 @@ def invoice_section(doctype):
 		}
 	)
 	return fields
+
+
+def peppol_id_field(insert_after):
+	"""The party's Peppol ID (participant identifier) on Customer and Supplier."""
+	return {
+		"fieldname": "e_inv_peppol_id",
+		"label": "Peppol ID",
+		"fieldtype": "Data",
+		"insert_after": insert_after,
+		"translatable": 0,
+	}
 
 
 def item_row_fields(insert_after):
@@ -252,6 +266,14 @@ CUSTOM_FIELDS = {
 			"depends_on": "eval:doc.is_return == 1 && !doc.return_against",
 			"description": "The original invoice's number, for a credit note against an invoice that is not in ERPNext.",
 		},
+		{
+			"fieldname": "e_inv_buyer_reference",
+			"label": "Buyer Reference",
+			"fieldtype": "Data",
+			"insert_after": "po_no",
+			"description": "BT-10. Required by Peppol BIS 3.0 when no purchase order number is given",
+			"translatable": 0,
+		},
 		*invoice_section("Sales Invoice"),
 	],
 	"Sales Invoice Item": [
@@ -290,6 +312,50 @@ CUSTOM_FIELDS = {
 			"options": MODE_OF_PAYMENT_MEANS,
 			"insert_after": "mode_of_payment",
 			"description": "Sent on e-invoices paid with this Mode of Payment.",
+			"translatable": 0,
+		},
+	],
+	"Company": [
+		{
+			"fieldname": "e_inv_legal_registration_identifier_type",
+			"label": "Legal Registration Identifier Type",
+			"fieldtype": "Select",
+			"options": LEGAL_REGISTRATION_TYPES,
+			"insert_after": "default_holiday_list",
+			"no_copy": 1,
+		},
+		{
+			"fieldname": "e_inv_legal_registration_authority",
+			"label": "Legal Registration Authority",
+			"fieldtype": "Data",
+			"insert_after": "e_inv_legal_registration_identifier_type",
+			"translatable": 0,
+		},
+		{
+			"fieldname": "e_inv_trade_license_number",
+			"label": "Legal Registration Number",
+			"fieldtype": "Data",
+			"insert_after": "e_inv_legal_registration_authority",
+			"translatable": 0,
+		},
+	],
+	"Customer": [
+		{
+			"fieldname": "e_inv_is_b2c_customer",
+			"label": "Is B2C Customer",
+			"fieldtype": "Check",
+			"insert_after": "customer_name_in_arabic",
+		},
+		peppol_id_field("territory"),
+	],
+	"Supplier": [
+		peppol_id_field("image"),
+		{
+			"fieldname": "e_inv_marmin_profile_id",
+			"label": "Marmin Profile ID",
+			"fieldtype": "Data",
+			"insert_after": "gender",
+			"description": "Only when this party is also on Marmin. Leave blank otherwise.",
 			"translatable": 0,
 		},
 	],

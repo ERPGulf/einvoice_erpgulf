@@ -339,15 +339,15 @@ class SuntechAdapter(BaseAdapter):
         party = self._base_party(
             doc.get("customer_name") or customer.customer_name,
             doc.get("tax_id") or customer.tax_id,
-            customer.get("custom_peppol_id"),
+            customer.get("e_inv_peppol_id"),
             _("Customer {0}").format(doc.customer),
         )
         party.update(_address_block(address))
         if doc.get("contact_display"):
             party["contact_point"] = doc.contact_display
         self._add_legal_registration(party, customer, required=False)
-        if customer.get("custom_fz_beneficiary_id"):
-            party["beneficiary_identifier"] = customer.custom_fz_beneficiary_id
+        if customer.get("e_inv_fz_beneficiary_id"):
+            party["beneficiary_identifier"] = customer.e_inv_fz_beneficiary_id
         return party
 
     def _party_from_supplier(self, doc):
@@ -360,7 +360,7 @@ class SuntechAdapter(BaseAdapter):
         party = self._base_party(
             doc.get("supplier_name") or supplier.supplier_name,
             doc.get("tax_id") or supplier.tax_id,
-            supplier.get("custom_peppol_id"),
+            supplier.get("e_inv_peppol_id"),
             _("Supplier {0}").format(doc.supplier),
         )
         party.update(_address_block(address))
@@ -372,10 +372,10 @@ class SuntechAdapter(BaseAdapter):
 
     def _add_legal_registration(self, party, party_doc, required=False):
         """Legal registration (IBT-030 / IBT-047) from the party's own fields:
-        custom_legal_registration_identifier_type, custom_trade_license_number,
-        custom_legal_registration_authority."""
-        number = (party_doc.get("custom_trade_license_number") or "").strip()
-        reg_type = party_doc.get("custom_legal_registration_identifier_type")
+        e_inv_legal_registration_identifier_type, e_inv_trade_license_number,
+        e_inv_legal_registration_authority."""
+        number = (party_doc.get("e_inv_trade_license_number") or "").strip()
+        reg_type = party_doc.get("e_inv_legal_registration_identifier_type")
 
         if not number:
             if required:
@@ -390,8 +390,8 @@ class SuntechAdapter(BaseAdapter):
         type_code = LEGAL_REGISTRATION_TYPES.get(reg_type, "TL")
         party["legal_registration_identifier"] = number
         party["legal_registration_identifier_type"] = type_code
-        if party_doc.get("custom_legal_registration_authority"):
-            party["authority_name"] = party_doc.custom_legal_registration_authority
+        if party_doc.get("e_inv_legal_registration_authority"):
+            party["authority_name"] = party_doc.e_inv_legal_registration_authority
         if type_code == "TL" and not party.get("authority_name"):
             frappe.throw(
                 _("{0} {1} has a Trade License but no Legal Registration Authority - Suntech "
