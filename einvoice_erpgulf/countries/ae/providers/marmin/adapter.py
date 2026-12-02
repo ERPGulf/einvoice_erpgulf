@@ -19,6 +19,7 @@ from einvoice_erpgulf.countries.ae.profile import (
     emirate_code as _marmin_uae_emirate_code,
     vat_category_code as _marmin_vat_category_code,
 )
+from einvoice_erpgulf.core.submission_log import get_submit_response
 from frappe.rate_limiter import rate_limit
 
 def _marmin_sales_invoice_type_code(doc):
@@ -257,10 +258,11 @@ class MarminAdapter(BaseAdapter):
 
     def get_document_status(self, doctype, doc):
         """GET /api/sales-invoices/{id}/peppol-status-logs """
-        if not doc.custom_submit_response:
-            frappe.throw(_("Submit response not found in Invoice"))
+        submit_response = get_submit_response(doc)
+        if not submit_response:
+            frappe.throw(_("Submit response not found in the invoice's E-Invoice Submission Log"))
 
-        response_data = json.loads(doc.custom_submit_response)
+        response_data = json.loads(submit_response)
         document_id = response_data.get("id") or response_data.get("data", {}).get("id")
         if not document_id:
             frappe.throw(_("Marmin invoice id not found in submit response"))
@@ -318,10 +320,11 @@ class MarminAdapter(BaseAdapter):
 
     def get_document_xml(self, doctype, doc):
         """GET /api/sales-invoices/{id}/xml - confirmed docs page """
-        if not doc.custom_submit_response:
-            frappe.throw(_("Submit response not found in Invoice"))
+        submit_response = get_submit_response(doc)
+        if not submit_response:
+            frappe.throw(_("Submit response not found in the invoice's E-Invoice Submission Log"))
 
-        response_data = json.loads(doc.custom_submit_response)
+        response_data = json.loads(submit_response)
         document_id = response_data.get("id") or response_data.get("data", {}).get("id")
         if not document_id:
             frappe.throw(_("Marmin invoice id not found in submit response"))
@@ -339,10 +342,11 @@ class MarminAdapter(BaseAdapter):
 
     def get_document_pdf(self, doctype, doc):
         """GET /api/sales-invoices/{id}/download-pdf """
-        if not doc.custom_submit_response:
-            frappe.throw(_("Submit response not found in Invoice"))
+        submit_response = get_submit_response(doc)
+        if not submit_response:
+            frappe.throw(_("Submit response not found in the invoice's E-Invoice Submission Log"))
 
-        response_data = json.loads(doc.custom_submit_response)
+        response_data = json.loads(submit_response)
         document_id = response_data.get("id") or response_data.get("data", {}).get("id")
         if not document_id:
             frappe.throw(_("Marmin invoice id not found in submit response"))

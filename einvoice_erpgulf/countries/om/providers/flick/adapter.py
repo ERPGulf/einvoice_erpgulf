@@ -21,6 +21,7 @@ from einvoice_erpgulf.countries.om.providers.flick.invoice_json import (
     country_code,
     format_peppol_id,
 )
+from einvoice_erpgulf.core.submission_log import get_submit_response
 
 TIMEOUT = 60
 SUBMIT_TIMEOUT = 120
@@ -285,9 +286,10 @@ class FlickAdapter(BaseAdapter):
 
     def _document_id(self, doc):
         data = {}
-        if doc.get("custom_submit_response"):
+        submit_response = get_submit_response(doc)
+        if submit_response:
             try:
-                data = json.loads(doc.custom_submit_response).get("data") or {}
+                data = json.loads(submit_response).get("data") or {}
             except (ValueError, AttributeError):
                 data = {}
         document_id = data.get("document_id") or data.get("id") or doc.get("custom_document_id")

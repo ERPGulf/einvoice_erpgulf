@@ -36,7 +36,7 @@ NEW_MODULE = "E-Invoice"
 DOCTYPE_RENAMES = {
 	"UAE Incoming Invoices": "E-Invoice Incoming Invoice",
 	"UAE E-Invoice Webhook Logs": "E-Invoice Webhook Log",
-	"UAE E-invoicing success log": "E-Invoice Success Log",
+	"UAE E-invoicing success log": "E-Invoice Submission Log",
 	"E-Invoice Provider Settings": "E-Invoice Settings",
 }
 MOVE_DOCTYPES = list(DOCTYPE_RENAMES.values())

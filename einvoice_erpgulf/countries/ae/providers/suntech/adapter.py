@@ -28,6 +28,7 @@ from einvoice_erpgulf.countries.ae.profile import (
     vat_category_code as _vat_category_code,
     country_code as pint_country_code,
 )
+from einvoice_erpgulf.core.submission_log import get_submit_response
 
 SUNTECH_PROVIDER_NAME = "Suntech Business Solutions DMCC"
 SUNTECH_TIMEOUT = 60
@@ -609,10 +610,11 @@ class SuntechAdapter(BaseAdapter):
 
     # ------------------------------------------------------ status / docs
     def _document_id(self, doc):
-        if not doc.custom_submit_response:
-            frappe.throw(_("Submit response not found in Invoice"))
+        submit_response = get_submit_response(doc)
+        if not submit_response:
+            frappe.throw(_("Submit response not found in the invoice's E-Invoice Submission Log"))
         try:
-            response_data = json.loads(doc.custom_submit_response)
+            response_data = json.loads(submit_response)
         except Exception:
             response_data = {}
         document_id = (response_data.get("id") if isinstance(response_data, dict) else None) or doc.get(
@@ -750,13 +752,13 @@ def _attach_documents_if_ready(doctype, invoice_name, body):
 
     from einvoice_erpgulf.core.attach import attach_document_pdf as get_document_pdf, attach_document_xml as get_document_xml
 
-    current = frappe.db.get_value(
-        doctype, invoice_name, ["custom_document_xml", "custom_document_pdf"], as_dict=True
-    ) or {}
+    from einvoice_erpgulf.core.submission_log import get_log_values
+
+    current = get_log_values(doctype, invoice_name, ["document_xml", "document_pdf"])
 
     for path_field, attached_field, fetch_fn in (
-        ("invoice_xml_location_path", "custom_document_xml", get_document_xml),
-        ("pdf_location_path", "custom_document_pdf", get_document_pdf),
+        ("invoice_xml_location_path", "document_xml", get_document_xml),
+        ("pdf_location_path", "document_pdf", get_document_pdf),
     ):
         if not body.get(path_field) or current.get(attached_field):
             continue

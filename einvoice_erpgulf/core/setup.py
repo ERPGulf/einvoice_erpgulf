@@ -12,7 +12,9 @@
 import os
 
 import frappe
+from frappe.query_builder.functions import IfNull
 
+from einvoice_erpgulf.core.permissions import INVOICE_DOCTYPES
 from einvoice_erpgulf.core.registry import _countries, get_profile_for_country, sync_provider_options
 
 
@@ -159,6 +161,167 @@ def after_migrate():
 
 def after_install():
 	# A site moved over from uae_erpgulf (migrate_from_uae_erpgulf.py) still
-	# carries the old Company fields when this app is installed.
+	# carries the old Company fields and invoice response fields when this app
+	# is installed.
 	move_company_einvoice_settings()
+	move_responses_to_log()
 	after_migrate()
+
+
+# -------------------------------------------------- E-Invoice Submission Log
+OLD_LOG_DOCTYPE = "E-Invoice Success Log"
+LOG_DOCTYPE = "E-Invoice Submission Log"
+
+# Invoice columns whose values now live on the invoice's E-Invoice Submission Log.
+LOG_FIELD_MOVES = {
+	"custom_submit_response": "submit_response",
+	"custom_document_status_response": "status_response",
+	"custom_document_xml": "document_xml",
+	"custom_document_pdf": "document_pdf",
+}
+
+
+def rename_log_doctype():
+	"""E-Invoice Success Log -> E-Invoice Submission Log, keeping table and rows."""
+	if frappe.db.exists("DocType", OLD_LOG_DOCTYPE) and not frappe.db.exists("DocType", LOG_DOCTYPE):
+		frappe.rename_doc("DocType", OLD_LOG_DOCTYPE, LOG_DOCTYPE, force=True)
+
+
+def _link_old_logs():
+	"""Logs written before E-Invoice Submission Log had Reference Type / Name only carry
+	the invoice name in invoice_number. Link each to its invoice."""
+	if "invoice_number" not in frappe.db.get_table_columns(LOG_DOCTYPE):
+		return
+	log = frappe.qb.DocType(LOG_DOCTYPE)
+	rows = (
+		frappe.qb.from_(log)
+		.select(log.name, log.invoice_number)
+		.where(IfNull(log.reference_name, "") == "")
+		.where(IfNull(log.invoice_number, "") != "")
+		.run(as_dict=True)
+	)
+	for row in rows:
+		for doctype in INVOICE_DOCTYPES:
+			if frappe.db.exists(doctype, row.invoice_number):
+				frappe.db.set_value(
+					LOG_DOCTYPE,
+					row.name,
+					{
+						"reference_doctype": doctype,
+						"reference_name": row.invoice_number,
+						"title": f"{doctype} {row.invoice_number}",
+					},
+					update_modified=False,
+				)
+				break
+
+
+def move_invoice_data_to_log():
+	"""Copy each invoice's provider responses and XML / PDF links from its old
+	columns onto its E-Invoice Submission Log (created where missing). A value already on
+	the log is kept. Safe to run again."""
+	_link_old_logs()
+	now = frappe.utils.now()
+	for doctype in INVOICE_DOCTYPES:
+		columns = set(frappe.db.get_table_columns(doctype))
+		moves = {old: new for old, new in LOG_FIELD_MOVES.items() if old in columns}
+		if not moves:
+			continue
+
+		invoice = frappe.qb.DocType(doctype)
+		has_value = None
+		for old in moves:
+			condition = IfNull(invoice[old], "") != ""
+			has_value = condition if has_value is None else has_value | condition
+		rows = (
+			frappe.qb.from_(invoice)
+			.select(invoice.name, *(invoice[old] for old in moves))
+			.where(has_value)
+			.run(as_dict=True)
+		)
+
+		# oldest first, so the newest log of an invoice wins
+		logs = dict(
+			frappe.get_all(
+				LOG_DOCTYPE,
+				filters={"reference_doctype": doctype},
+				fields=["reference_name", "name"],
+				order_by="creation asc",
+				as_list=True,
+			)
+		)
+		new_logs = []
+		for row in rows:
+			values = {new: row[old] for old, new in moves.items() if row[old]}
+			if name := logs.get(row.name):
+				current = frappe.db.get_value(LOG_DOCTYPE, name, list(values), as_dict=True)
+				values = {key: value for key, value in values.items() if not current.get(key)}
+				if values:
+					frappe.db.set_value(LOG_DOCTYPE, name, values, update_modified=False)
+			else:
+				new_logs.append(
+					(
+						frappe.generate_hash(length=10),
+						now,
+						now,
+						"Administrator",
+						"Administrator",
+						doctype,
+						row.name,
+						f"{doctype} {row.name}",
+						*(values.get(new) for new in LOG_FIELD_MOVES.values()),
+					)
+				)
+		if new_logs:
+			frappe.db.bulk_insert(
+				LOG_DOCTYPE,
+				fields=[
+					"name",
+					"creation",
+					"modified",
+					"owner",
+					"modified_by",
+					"reference_doctype",
+					"reference_name",
+					"title",
+					*LOG_FIELD_MOVES.values(),
+				],
+				values=new_logs,
+			)
+
+
+# Invoice fields that held the responses and documents, and their tab / column breaks.
+RESPONSE_FIELDS = (
+	"custom_integration_responses",
+	"custom_submit_response",
+	"custom_column_break_ear60",
+	"custom_column_break_6q5x3",
+	"custom_document_status_response",
+	"custom_document_xml",
+	"custom_document_pdf",
+)
+
+
+def move_responses_to_log():
+	"""Move the invoices' responses and XML / PDF links onto their E-Invoice
+	Submission Log, then delete those invoice fields and their columns."""
+	move_invoice_data_to_log()
+	for doctype in INVOICE_DOCTYPES:
+		for fieldname in RESPONSE_FIELDS:
+			drop_custom_field(doctype, fieldname)
+
+
+def drop_custom_field(doctype, fieldname):
+	"""Delete this app's Custom Field and drop its column. A field that is still
+	defined (a standard field, or another app's) is never dropped."""
+	name = frappe.db.get_value("Custom Field", {"dt": doctype, "fieldname": fieldname})
+	if name:
+		frappe.delete_doc("Custom Field", name, force=True, ignore_permissions=True)
+	frappe.clear_cache(doctype=doctype)
+
+	if frappe.get_meta(doctype).has_field(fieldname):
+		return
+	if fieldname in frappe.db.get_table_columns(doctype):
+		from frappe.model import delete_fields
+
+		delete_fields({doctype: [fieldname]}, delete=1)

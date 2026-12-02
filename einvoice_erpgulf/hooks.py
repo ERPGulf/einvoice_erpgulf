@@ -127,6 +127,12 @@ doctype_list_js = {
     "Purchase Invoice": "public/js/bulk_submit_pur.js",
 }
 
+# The invoice's E-Invoice Submission Log under its Connections tab
+override_doctype_dashboards = {
+    "Sales Invoice": "einvoice_erpgulf.core.submission_log.sales_invoice_dashboard",
+    "Purchase Invoice": "einvoice_erpgulf.core.submission_log.purchase_invoice_dashboard",
+}
+
 
 # =====================================================================
 # Document events

@@ -1,10 +1,12 @@
-"""Fetch the submitted XML / PDF from the provider and attach it to the invoice."""
+"""Fetch the submitted XML / PDF from the provider, attach it to the invoice
+and link it on the invoice's E-Invoice Submission Log."""
 
 import frappe
 from frappe import _
 from frappe.utils.file_manager import save_file
 from frappe.utils.synchronization import filelock
 
+from einvoice_erpgulf.core.submission_log import update_log
 from einvoice_erpgulf.core.permissions import load_invoice
 from einvoice_erpgulf.core.provider_settings import get_active_provider_settings
 from einvoice_erpgulf.core.registry import get_adapter
@@ -40,7 +42,7 @@ def attach_document_xml(doctype, invoice_name):
                 fname=f"{file_prefix}.xml",
                 content=xml_data, dt=doctype, dn=doc.name, is_private=1,
             )
-            doc.db_set("custom_document_xml", file_doc.file_url)
+            update_log(doctype, doc.name, document_xml=file_doc.file_url)
             frappe.db.commit()
         return {"status": "success", "file_url": file_doc.file_url}
     except Exception as e:
@@ -62,7 +64,7 @@ def attach_document_pdf(doctype, invoice_name):
                 fname=f"{file_prefix}.pdf",
                 content=pdf_data, dt=doctype, dn=doc.name, is_private=1,
             )
-            doc.db_set("custom_document_pdf", file_doc.file_url)
+            update_log(doctype, doc.name, document_pdf=file_doc.file_url)
             frappe.db.commit()
         return {"status": "success", "file_url": file_doc.file_url}
     except Exception as e:
