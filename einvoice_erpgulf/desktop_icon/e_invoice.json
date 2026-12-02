@@ -9,7 +9,7 @@
  "icon_type": "Link",
  "idx": 1,
  "label": "E-Invoice",
- "link_to": "E-Invoice ERPGulf",
+ "link_to": "E-Invoice",
  "link_type": "Workspace Sidebar",
  "logo_url": "/assets/einvoice_erpgulf/images/ERPGulf.png",
  "modified": "2026-05-25 09:12:32.265462",
