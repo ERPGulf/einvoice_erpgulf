@@ -2,7 +2,7 @@ import frappe
 
 
 @frappe.whitelist()
-def get_not_submitted_sales_invoices(filters=None):
+def get_not_submitted_sales_invoices(filters: str | dict | None = None):
     """Count submitted Sales Invoices not yet sent for e-invoicing.
 
     custom_einvoice_status defaults to "Not Submitted" on every invoice, so a plain
