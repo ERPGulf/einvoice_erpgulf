@@ -101,14 +101,22 @@ def country_code_of(company):
 
 @frappe.whitelist()
 def get_ui_labels(company: str):
-	"""Labels the forms need (authority short name, provider wording)."""
+	"""Labels the forms need (authority short name, provider wording), and the
+	environment (Sandbox / Pre-Production / Production) the company submits to."""
 	try:
-		return get_profile(company).ui_labels()
+		labels = dict(get_profile(company).ui_labels())
 	except Exception:
 		# A company in a country without a profile: no labels, and no popup
 		# from the frappe.throw inside get_profile_for_country.
 		frappe.clear_last_message()
 		return {}
+
+	from einvoice_erpgulf.core.provider_settings import get_submission_settings_name
+
+	name = get_submission_settings_name(company)
+	if name:
+		labels["environment"] = frappe.db.get_value("E-Invoice Settings", name, "custom_environment")
+	return labels
 
 
 # ---------------------------------------------------------------- providers

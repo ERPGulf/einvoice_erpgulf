@@ -23,51 +23,77 @@ function einvoice_ui_labels(company) {
         .catch(() => ({}));
 }
 
-// Status corner ribbon, drawn into the HTML field
-// custom_einvoice_status_notification. A CSS ribbon: identical size and
-// position for every status, right-aligned in its own column and clipped to
-// a fixed box so it never overlaps the sidebar.
-function einvoice_render_status_ribbon(frm) {
-    const field = "custom_einvoice_status_notification";
-    if (!frm.get_field(field)) {
+// The invoice's e-invoice status as [label, colour], or null before it is
+// sent.
+function einvoice_status(frm, labels) {
+    const authority = labels.authority || "Tax Authority";
+    const provider = labels.provider_short || "Provider";
+    const einvoice = (frm.doc.custom_einvoice_status || "").toUpperCase();
+    const reporting = (frm.doc.custom_reporting_status || "").toUpperCase();
+
+    if (einvoice === "FAILED" || reporting === "FAILED" || reporting === "REJECTED") {
+        return [reporting === "REJECTED" ? authority + " Rejected" : authority + " Failed", "#E0232E"];
+    } else if (einvoice === "SUCCESS" && reporting === "REPORTED") {
+        return [authority + " Reported", "#23B33A"];
+    } else if (einvoice === "SUCCESS" && reporting === "DELIVERED") {
+        return ["Delivered", "#23B33A"];
+    } else if (einvoice === "SUCCESS" && reporting === "PENDING") {
+        return [authority + " Pending", "#F29D1C"];
+    } else if (einvoice === "SUCCESS" && reporting === "NOT REPORTED") {
+        return ["Not Reported", "#8A8F94"];
+    } else if (einvoice === "SUCCESS") {
+        return ["Sent to " + provider, "#2F6FD6"];
+    }
+    return null;
+}
+
+// E-invoice status strip across the top of the form sidebar, above the party
+// and invoice name, for a company with e-invoicing set up: the invoice's
+// e-invoice status in its colour (amber before it is sent). While the company
+// submits to a Sandbox or Pre-Production environment (E-Invoice Settings >
+// Environment) the strip starts with that, e.g. "Sandbox Mode · FTA Reported".
+function einvoice_render_status_strip(frm) {
+    const sidebar = frm.sidebar && frm.sidebar.sidebar;
+    if (!sidebar) {
+        return;
+    }
+    sidebar.find(".einvoice-status-strip").remove();
+    if (frm.is_new() || !frm.doc.company) {
         return;
     }
     einvoice_ui_labels(frm.doc.company).then((labels) => {
-        const authority = labels.authority || "Tax Authority";
-        const provider = labels.provider_short || "Provider";
-        const einvoice = (frm.doc.custom_einvoice_status || "").toUpperCase();
-        const reporting = (frm.doc.custom_reporting_status || "").toUpperCase();
-
-        // label, ribbon colour
-        let ribbon = null;
-        if (einvoice === "FAILED" || reporting === "FAILED" || reporting === "REJECTED") {
-            ribbon = [reporting === "REJECTED" ? authority + " Rejected" : authority + " Failed", "#E0232E"];
-        } else if (einvoice === "SUCCESS" && reporting === "REPORTED") {
-            ribbon = [authority + " Reported", "#23B33A"];
-        } else if (einvoice === "SUCCESS" && reporting === "DELIVERED") {
-            ribbon = ["Delivered", "#23B33A"];
-        } else if (einvoice === "SUCCESS" && reporting === "PENDING") {
-            ribbon = [authority + " Pending", "#F29D1C"];
-        } else if (einvoice === "SUCCESS" && reporting === "NOT REPORTED") {
-            ribbon = ["Not Reported", "#8A8F94"];
-        } else if (einvoice === "SUCCESS") {
-            ribbon = ["Sent to " + provider, "#2F6FD6"];
+        const environment = labels.environment;
+        if (!environment) {
+            return; // e-invoicing is not set up for this company
         }
+        const authority = labels.authority || __("the tax authority");
+        const status = einvoice_status(frm, labels);
+        const test = environment !== "Production";
 
-        let html = " ";
-        if (ribbon) {
-            const [label, color] = ribbon;
-            html =
-                '<div style="display:flex;justify-content:flex-end">' +
-                '<div style="position:relative;width:150px;height:150px;overflow:hidden;pointer-events:none">' +
-                '<div style="position:absolute;top:34px;right:-52px;width:230px;transform:rotate(45deg);' +
-                "background:" + color + ";color:#ffffff;font-weight:700;font-size:15px;letter-spacing:0.3px;" +
-                'text-align:center;line-height:34px;box-shadow:0 2px 4px rgba(0,0,0,0.25);">' +
-                frappe.utils.escape_html(label) +
-                "</div>" +
-                "</div></div>";
+        let text = status ? status[0] : __("Not Submitted");
+        let hint = __("E-Invoice Status");
+        if (test) {
+            text = __("{0} Mode", [__(environment)]) + " · " + text;
+            hint = __("Test submission, not reported to {0}. Set in E-Invoice Settings > Environment.", [
+                authority,
+            ]);
+        } else if (!status) {
+            text = __("E-Invoice") + " · " + text;
         }
-        frm.set_df_property(field, "options", html);
-        frm.refresh_field(field);
+        const colours = status
+            ? "background:" + status[1] + ";color:#fff;"
+            : "background:var(--bg-amber);color:var(--text-on-amber);";
+
+        sidebar.find(".einvoice-status-strip").remove();
+        $(
+            '<div class="einvoice-status-strip" title="' +
+                frappe.utils.escape_html(hint) +
+                '" style="' +
+                colours +
+                "text-align:center;font-size:13px;font-weight:600;line-height:18px;padding:6px 8px" +
+                '">' +
+                frappe.utils.escape_html(text) +
+                "</div>"
+        ).insertBefore(sidebar.find(".sidebar-meta-details").first());
     });
 }
