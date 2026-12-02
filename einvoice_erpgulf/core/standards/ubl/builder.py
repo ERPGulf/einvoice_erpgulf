@@ -185,7 +185,7 @@
 # 	_add(root, "cbc", "CreditNoteTypeCode" if is_credit else "InvoiceTypeCode", profile.invoice_type_codes[type_key])
 # 	if note or doc.get("custom_invoice_note"):
 # 		_add(root, "cbc", "Note", note or doc.get("custom_invoice_note"))
-# 	currency = profile.currency or doc.currency
+# 	currency = doc.currency  # the invoice's own currency; tax currency comes from Company
 # 	_add(root, "cbc", "DocumentCurrencyCode", currency)
 # 	if doc.get("po_no"):
 # 		_add(root, "cbc", "BuyerReference", doc.po_no)
@@ -502,7 +502,7 @@ def build_ubl(doc, profile, supplier, customer, self_billing=False, note=None):
 	_add(root, "cbc", "CreditNoteTypeCode" if is_credit else "InvoiceTypeCode", profile.invoice_type_codes[type_key])
 	if note or doc.get("custom_invoice_note"):
 		_add(root, "cbc", "Note", note or doc.get("custom_invoice_note"))
-	currency = profile.currency or doc.currency
+	currency = doc.currency  # the invoice's own currency; tax currency comes from Company
 	_add(root, "cbc", "DocumentCurrencyCode", currency)
 	if doc.get("po_no"):
 		_add(root, "cbc", "BuyerReference", doc.po_no)

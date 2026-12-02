@@ -1,6 +1,6 @@
 """Flick only - builds the PEPPOL-style JSON body Flick expects for a Purchase Invoice."""
 import frappe
-from einvoice_erpgulf.core.provider_settings import is_einvoice_enabled
+from einvoice_erpgulf.core.provider_settings import company_currency, is_einvoice_enabled
 import re
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime
@@ -306,14 +306,15 @@ def get_tax_point_date(sales_invoice_doc):
 
 def get_currency_exchange_rate(sales_invoice_doc):
     """
-    Returns currency exchange rate (cbc:ExchangeRate) for AED conversion
+    Returns currency exchange rate (cbc:ExchangeRate) to the company's currency
+    (Company > Default Currency)
     """
-    invoice_currency = sales_invoice_doc.currency
-    if invoice_currency == "AED":
+    accounting_currency = company_currency(sales_invoice_doc.company)
+    if sales_invoice_doc.currency == accounting_currency:
         return None
     exchange_rate = sales_invoice_doc.conversion_rate
     if not exchange_rate:
-        frappe.throw(_("Currency exchange rate is mandatory when invoice currency is not AED"))
+        frappe.throw(_("Currency exchange rate is mandatory when invoice currency is not {0}").format(accounting_currency))
     exchange_rate = Decimal(exchange_rate).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
     return float(exchange_rate)
 
