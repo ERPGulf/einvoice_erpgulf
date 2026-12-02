@@ -37,6 +37,14 @@ def _country_code_fields(profile):
 		return {}
 
 
+def _country_field_keys(profile):
+	keys = {(dt, df["fieldname"]) for dt, dfs in _country_code_fields(profile).items() for df in dfs}
+	path = _country_fixture_path(profile)
+	if os.path.exists(path):
+		keys.update((e["dt"], e["fieldname"]) for e in frappe.get_file_json(path))
+	return keys
+
+
 def countries_in_use():
 	"""Country names (as on Company.country) that have a profile and a Company."""
 	known = _countries()
@@ -166,11 +174,7 @@ def move_company_einvoice_settings():
 				)
 
 	for fieldname in OLD_COMPANY_FIELDS:
-		name = frappe.db.get_value("Custom Field", {"dt": "Company", "fieldname": fieldname})
-		if name:
-			frappe.delete_doc("Custom Field", name, force=True)
-
-	frappe.clear_cache(doctype="Company")
+		drop_custom_field("Company", fieldname)
 
 
 def after_migrate():
@@ -440,6 +444,16 @@ def move_responses_to_log():
 			drop_custom_field(doctype, fieldname)
 
 
+# ---------------------------------------------------------------- row size
+# MariaDB allows 65,535 bytes per row across all columns, and Sales Invoice
+# carries fields from ERPNext and every installed app. Deleting a Custom Field
+# leaves its column (and its bytes) in the table, so fields this app no longer
+# needs are dropped here.
+
+# Fields no code reads any more.
+UNUSED_FIELDS = {"Sales Invoice": ("custom_company_country",)}
+
+
 def drop_custom_field(doctype, fieldname):
 	"""Delete this app's Custom Field and drop its column. A field that is still
 	defined (a standard field, or another app's) is never dropped."""
@@ -463,6 +477,50 @@ def _has_values(doctype, fieldname):
 	default = frappe.db.get_value("Custom Field", {"dt": doctype, "fieldname": fieldname}, "default") or ""
 	# NULL never matches "not in", so empty rows are skipped too.
 	return bool(frappe.db.get_value(doctype, {fieldname: ("not in", ["", "0", default])}, "name"))
+
+
+def remove_unused_country_fields():
+	"""Remove the fields of countries no Company is in (Oman fields on a UAE-only
+	site, for example). A field that already holds a value is kept."""
+	from einvoice_erpgulf.core.custom_fields import get_all_custom_fields
+
+	in_use = set(countries_in_use())
+	keep, unused = set(), set()
+	for country in _countries():
+		keys = _country_field_keys(get_profile_for_country(country))
+		(keep if country in in_use else unused).update(keys)
+
+	shared = frappe.get_file_json(frappe.get_app_path("einvoice_erpgulf", "fixtures", "custom_field.json"))
+	keep.update((e["dt"], e["fieldname"]) for e in shared)
+	keep.update((dt, df["fieldname"]) for dt, dfs in get_all_custom_fields().items() for df in dfs)
+
+	for doctype, fieldname in sorted(unused - keep):
+		if not frappe.db.exists("Custom Field", {"dt": doctype, "fieldname": fieldname}):
+			continue
+		if _has_values(doctype, fieldname):
+			print(f"E-Invoice: kept {doctype}.{fieldname}, some records have a value in it.")
+			continue
+		drop_custom_field(doctype, fieldname)
+
+
+def reduce_invoice_row_size():
+	"""Drop columns left behind by fields this app removed or moved, and the
+	fields of countries the site does not use. Safe to run again."""
+	for fieldname in OLD_COMPANY_FIELDS:
+		drop_custom_field("Company", fieldname)
+	move_fields_to_code()
+	for doctype, fieldnames in UNUSED_FIELDS.items():
+		for fieldname in fieldnames:
+			drop_custom_field(doctype, fieldname)
+
+	# Sites moved over from uae_erpgulf: rename_field copied these columns'
+	# values to the new fields and left the old columns behind.
+	from einvoice_erpgulf.migrate_from_uae_erpgulf import FIELD_RENAMES
+
+	for doctype, old, _new in FIELD_RENAMES:
+		drop_custom_field(doctype, old)
+
+	remove_unused_country_fields()
 
 
 def before_uninstall():
