@@ -154,7 +154,7 @@ einvoice_erpgulf/einvoice_erpgulf/
 │   ├── om/  profile.py  custom_fields.py  fixtures/  providers/
 │   └── be/  profile.py  providers/acube
 ├── e_invoice/                     # the Frappe module: doctypes, dashboard page, reports, workspace
-├── fixtures/custom_field.json     # Company Country and Environment; every other field is in core/custom_fields.py
+├── fixtures/custom_field.json     # Environment (E-Invoice Settings); every other field is in core/custom_fields.py
 ├── public/js/                     # form scripts: buttons, tooltips, bulk submit
 └── migrate_from_uae_erpgulf.py    # one-off site migration
 ```

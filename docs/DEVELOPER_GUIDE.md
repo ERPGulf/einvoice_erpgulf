@@ -135,7 +135,7 @@ einvoice_erpgulf/einvoice_erpgulf/
 │   └── be/   profile.py, providers/                 # Belgium (BIS 3.0)
 │
 ├── e_invoice/                    # the Frappe module: doctypes, dashboard page, reports, workspace
-├── fixtures/custom_field.json    # Company Country (Sales Invoice) and Environment (E-Invoice Settings); every other field is in core/custom_fields.py
+├── fixtures/custom_field.json    # Environment (E-Invoice Settings); every other field is in core/custom_fields.py
 └── public/js/                    # form scripts: buttons, tooltips, bulk submit
 ```
 

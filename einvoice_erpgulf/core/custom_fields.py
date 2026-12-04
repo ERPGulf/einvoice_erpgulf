@@ -271,6 +271,21 @@ CUSTOM_FIELDS = {
 	],
 	"Sales Invoice": [
 		*status_fields("customer_name"),
+		# The Company's country, fetched onto the invoice so a field's depends_on
+		# can hide one country's codes on another country's invoices (see
+		# countries/ae/custom_fields.py).
+		{
+			"fieldname": "e_inv_company_country",
+			"label": "Company Country",
+			"fieldtype": "Data",
+			"length": 64,
+			"insert_after": "tax_id",
+			"fetch_from": "company.country",
+			"hidden": 1,
+			"read_only": 1,
+			"allow_on_submit": 1,
+			"translatable": 0,
+		},
 		{
 			"fieldname": "e_inv_skip_credit_note_validation",
 			"label": "Skip Validation for Credit Note",

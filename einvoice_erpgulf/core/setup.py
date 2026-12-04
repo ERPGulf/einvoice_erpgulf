@@ -249,6 +249,7 @@ FIELD_MOVES = {
 	"Sales Invoice": {
 		**_INVOICE_MOVES,
 		"custom_buyer_reference": "e_inv_buyer_reference",
+		"custom_company_country": "e_inv_company_country",
 		"custom_skip_validation_for_credit_note": "e_inv_skip_credit_note_validation",
 		"custom_return_against_for_einvoice": "e_inv_return_against",
 		"custom_section_break_nx3ls": None,

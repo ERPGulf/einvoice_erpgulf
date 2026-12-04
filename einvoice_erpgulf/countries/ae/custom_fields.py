@@ -31,6 +31,15 @@ FREQUENCIES = "DLY\nWKY\nQ15\nMTH\nQ45\nQ60\nQTR\nHYR\nYRL\nOTH"
 def invoice_fields(doctype):
 	sales = doctype == "Sales Invoice"
 	code = {"fieldtype": "Select", "length": 64, "translatable": 0}
+
+	def uae_only(condition=None):
+		"""On Sales Invoice, also hide the field on an Oman Company's invoice: a
+		site with UAE and Oman Companies has both countries' fields installed."""
+		if not sales:
+			return condition and f"eval:{condition}"
+		not_oman = "doc.e_inv_company_country!='Oman'"
+		return f"eval:{condition} && {not_oman}" if condition else f"eval:{not_oman}"
+
 	return [
 		{
 			**code,
@@ -38,6 +47,7 @@ def invoice_fields(doctype):
 			"label": "Invoice Transaction Type Code",
 			"options": TRANSACTION_TYPES,
 			"insert_after": INVOICE_COLUMN,
+			"depends_on": uae_only(),
 			"no_copy": int(sales),
 		},
 		{
@@ -46,7 +56,7 @@ def invoice_fields(doctype):
 			"label": "VAT Exemption Reason Code",
 			"options": EXEMPTION_REASONS,
 			"insert_after": "e_inv_transaction_type",
-			"depends_on": 'eval:doc.e_inv_vat_category=="E - Exempt from tax"',
+			"depends_on": uae_only('doc.e_inv_vat_category=="E - Exempt from tax"'),
 			"no_copy": 1,
 		},
 		{
@@ -55,7 +65,7 @@ def invoice_fields(doctype):
 			"label": "RCM Nature Code",
 			"options": RCM_NATURES,
 			"insert_after": "e_inv_vat_exemption_reason",
-			"depends_on": 'eval:doc.e_inv_vat_category=="AE - VAT Reverse Charge"',
+			"depends_on": uae_only('doc.e_inv_vat_category=="AE - VAT Reverse Charge"'),
 			"no_copy": int(sales),
 		},
 		{
@@ -64,7 +74,7 @@ def invoice_fields(doctype):
 			"label": "Credit Note Reason Code",
 			"options": CREDIT_NOTE_REASONS,
 			"insert_after": "e_inv_rcm_nature",
-			"depends_on": "eval:doc.is_return==1",
+			"depends_on": uae_only("doc.is_return==1"),
 		},
 		{
 			**code,
