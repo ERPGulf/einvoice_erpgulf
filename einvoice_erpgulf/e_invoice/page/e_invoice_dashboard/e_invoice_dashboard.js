@@ -46,10 +46,10 @@ function render_cards() {
 	const doctypes = ["Sales Invoice", "Purchase Invoice"];
 
 	const sections = [
-		{ title: "Reported", field: "custom_reporting_status", value: "reported", color: "#28a745" },
-		{ title: "Success From ASP", field: "custom_einvoice_status", value: "Success", color: "#17a2b8" },
-		{ title: "Failed", field: "custom_reporting_status", value: "failed", color: "#dc3545" },
-		{ title: "Not Submitted", field: "custom_einvoice_status", value: "Not Submitted", color: "#ffc107" },
+		{ title: "Reported", field: "e_inv_reporting_status", value: "reported", color: "#28a745" },
+		{ title: "Success From ASP", field: "e_inv_status", value: "Success", color: "#17a2b8" },
+		{ title: "Failed", field: "e_inv_reporting_status", value: "failed", color: "#dc3545" },
+		{ title: "Not Submitted", field: "e_inv_status", value: "Not Submitted", color: "#ffc107" },
 		{ title: "Cancelled", field: "docstatus", value: 2, color: "#6c757d" }
 	];
 
@@ -146,10 +146,10 @@ function render_cards() {
 function render_reporting_chart() {
 
 	Promise.all([
-		get_count("Sales Invoice", { custom_reporting_status: "reported" }),
-		get_count("Sales Invoice", { custom_reporting_status: "failed" }),
-		get_count("Purchase Invoice", { custom_reporting_status: "reported" }),
-		get_count("Purchase Invoice", { custom_reporting_status: "failed" })
+		get_count("Sales Invoice", { e_inv_reporting_status: "reported" }),
+		get_count("Sales Invoice", { e_inv_reporting_status: "failed" }),
+		get_count("Purchase Invoice", { e_inv_reporting_status: "reported" }),
+		get_count("Purchase Invoice", { e_inv_reporting_status: "failed" })
 	]).then(([s_reported, s_failed, p_reported, p_failed]) => {
 
 		new frappe.Chart("#reporting-chart", {
@@ -183,8 +183,8 @@ function render_sales_invoice_list() {
 				"name",
 				"customer",
 				"posting_date",
-				"custom_reporting_status",
-				"custom_einvoice_status",
+				"e_inv_reporting_status",
+				"e_inv_status",
 				"grand_total"
 			],
 			limit_page_length: 20,
@@ -199,8 +199,8 @@ function render_sales_invoice_list() {
 						<td>${row.name}</td>
 						<td>${row.customer}</td>
 						<td>${row.posting_date}</td>
-						<td>${row.custom_reporting_status || '-'}</td>
-						<td>${row.custom_einvoice_status || 'Not Submitted'}</td>
+						<td>${row.e_inv_reporting_status || '-'}</td>
+						<td>${row.e_inv_status || 'Not Submitted'}</td>
 						<td>${row.grand_total}</td>
 					</tr>
 				`).join("");
@@ -243,8 +243,8 @@ function render_purchase_invoice_list() {
 				"name",
 				"supplier",
 				"posting_date",
-				"custom_reporting_status",
-				"custom_einvoice_status",
+				"e_inv_reporting_status",
+				"e_inv_status",
 				"grand_total"
 			],
 			limit_page_length: 20,
@@ -259,8 +259,8 @@ function render_purchase_invoice_list() {
 						<td>${row.name}</td>
 						<td>${row.supplier}</td>
 						<td>${row.posting_date}</td>
-						<td>${row.custom_reporting_status || '-'}</td>
-						<td>${row.custom_einvoice_status || 'Not Submitted'}</td>
+						<td>${row.e_inv_reporting_status || '-'}</td>
+						<td>${row.e_inv_status || 'Not Submitted'}</td>
 						<td>${row.grand_total}</td>
 					</tr>
 				`).join("");

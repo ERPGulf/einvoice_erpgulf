@@ -6,8 +6,8 @@ frappe.ui.form.on("Purchase Invoice", {
         if (
             frm.doc.docstatus === 1 &&
             (
-                frm.doc.custom_einvoice_status === "Not Submitted" ||
-                ["failed", "rejected"].includes((frm.doc.custom_reporting_status || "").toLowerCase())
+                frm.doc.e_inv_status === "Not Submitted" ||
+                ["failed", "rejected"].includes((frm.doc.e_inv_reporting_status || "").toLowerCase())
             )
         ) {
 
@@ -38,11 +38,11 @@ frappe.ui.form.on("Purchase Invoice", {
 });
 frappe.ui.form.on("Purchase Invoice", {
     refresh: function (frm) {
-        if (!frm.doc.__islocal && frm.doc.custom_einvoice_status !== "Not Submitted") {
+        if (!frm.doc.__islocal && frm.doc.e_inv_status !== "Not Submitted") {
 
             // Hide Get Document Status once reported
             const is_reported = ["reported", "rejected", "delivered"].includes(
-                (frm.doc.custom_reporting_status || "").toLowerCase()
+                (frm.doc.e_inv_reporting_status || "").toLowerCase()
             );
 
             if (!is_reported) {
@@ -99,7 +99,7 @@ frappe.ui.form.on("Purchase Invoice", {
                                 const STATUS_TEXT = { 1: "pending", 2: "reported", 3: "rejected", 4: "failed" };
                                 const reportingStatus =
                                     envelope.reporting_status ?? nested.reporting_status ?? primary.reporting_status ??
-                                    STATUS_TEXT[primary.status] ?? frm.doc.custom_reporting_status ?? "-";
+                                    STATUS_TEXT[primary.status] ?? frm.doc.e_inv_reporting_status ?? "-";
                                 const reporting = String(reportingStatus).toLowerCase();
 
                                 const rawJson = frappe.utils.escape_html(JSON.stringify(res, null, 2));
@@ -135,7 +135,7 @@ frappe.ui.form.on("Purchase Invoice", {
 
             // Hide XML / PDF buttons if already attached
             const attachments = (frm.get_docinfo() && frm.get_docinfo().attachments) || [];
-            const is_rejected = (frm.doc.custom_reporting_status || "").toLowerCase() === "rejected";
+            const is_rejected = (frm.doc.e_inv_reporting_status || "").toLowerCase() === "rejected";
             const has_ext = (ext) => attachments.some(a =>
                 ((a.file_name || a.file_url || "").toLowerCase()).endsWith(ext)
             );
@@ -443,7 +443,7 @@ frappe.ui.form.on('Purchase Invoice', {
                 match_and_approve_fta(frm);
             });
 
-            if (frm.doc.custom_document_id) {
+            if (frm.doc.e_inv_document_id) {
                 check_fta_match_status(frm);
             }
         }
@@ -451,7 +451,7 @@ frappe.ui.form.on('Purchase Invoice', {
 });
 
 function match_and_approve_fta(frm) {
-    if (!frm.doc.custom_document_id) {
+    if (!frm.doc.e_inv_document_id) {
         frappe.msgprint({
             title: __('Missing Document ID'),
             message: __('This Purchase Invoice has no Document ID to match against.'),
@@ -464,16 +464,16 @@ function match_and_approve_fta(frm) {
         method: 'frappe.client.get_list',
         args: {
             doctype: 'E-Invoice Incoming Invoice',
-            filters: { document_id: frm.doc.custom_document_id },
+            filters: { document_id: frm.doc.e_inv_document_id },
             fields: ['name', 'document_id', 'status']
         },
         callback: function (r) {
             if (r.message && r.message.length > 0) {
                 let fta_doc = r.message[0];
 
-                if (fta_doc.document_id === frm.doc.custom_document_id) {
+                if (fta_doc.document_id === frm.doc.e_inv_document_id) {
                     frm.dashboard.set_headline(
-                        '<span class="indicator green">✅ Matched incoming invoice — Document ID: ' + frm.doc.custom_document_id + '</span>'
+                        '<span class="indicator green">✅ Matched incoming invoice — Document ID: ' + frm.doc.e_inv_document_id + '</span>'
                     );
 
                     frappe.show_alert({
@@ -506,7 +506,7 @@ function match_and_approve_fta(frm) {
             } else {
                 frappe.msgprint({
                     title: __('No Match Found'),
-                    message: __('No Incoming Invoice found with Document ID: <b>' + frm.doc.custom_document_id + '</b>'),
+                    message: __('No Incoming Invoice found with Document ID: <b>' + frm.doc.e_inv_document_id + '</b>'),
                     indicator: 'red'
                 });
             }
@@ -519,15 +519,15 @@ function check_fta_match_status(frm) {
         method: 'frappe.client.get_list',
         args: {
             doctype: 'E-Invoice Incoming Invoice',
-            filters: { document_id: frm.doc.custom_document_id },
+            filters: { document_id: frm.doc.e_inv_document_id },
             fields: ['name', 'document_id', 'status']
         },
         callback: function (r) {
             if (r.message && r.message.length > 0) {
                 let fta_doc = r.message[0];
-                if (fta_doc.document_id === frm.doc.custom_document_id) {
+                if (fta_doc.document_id === frm.doc.e_inv_document_id) {
                     frm.dashboard.set_headline(
-                        '<span class="indicator green">✅ Matched incoming invoice — Document ID: ' + frm.doc.custom_document_id + '</span>'
+                        '<span class="indicator green">✅ Matched incoming invoice — Document ID: ' + frm.doc.e_inv_document_id + '</span>'
                     );
                 }
             }

@@ -4,6 +4,7 @@ import json
 import frappe
 from frappe import _
 
+from einvoice_erpgulf.core.submission_log import update_log
 from einvoice_erpgulf.core.permissions import load_invoice, load_settings
 from einvoice_erpgulf.core.provider_settings import (
 	get_active_provider_settings,
@@ -66,13 +67,13 @@ def fetch_document_status(doc):
 		http_status = None
 		body = result
 
-	doc.db_set("custom_document_status_response", json.dumps(body))
+	update_log(doc.doctype, doc.name, status_response=json.dumps(body, default=str))
 
 	reporting_status = result.get("reporting_status") if isinstance(result, dict) else None
 	if not reporting_status:
 		reporting_status = adapter.get_status_from_document_status(body)
 	if reporting_status:
-		doc.db_set("custom_reporting_status", reporting_status)
+		doc.db_set("e_inv_reporting_status", reporting_status)
 
 	return {"http_status": http_status, "response": body, "reporting_status": reporting_status}
 

@@ -115,14 +115,14 @@ def transaction_type_code(doc):
     position 2 = simplified; exactly one of them must be 1 (ibr-043-om).
     When neither is set, position 1 or 2 is filled in from the customer's
     B2C flag; the remaining 18 positions are taken as entered."""
-    code = (doc.get("custom_om_transaction_type_code") or "").strip() or DEFAULT_TRANSACTION_TYPE
+    code = (doc.get("e_inv_om_transaction_type") or "").strip() or DEFAULT_TRANSACTION_TYPE
     if not re.fullmatch(r"[01]{20}", code):
         frappe.throw(
             _("Oman Transaction Type Code must be exactly 20 characters of 0/1. Got: {0}").format(code),
             title=_("Invalid Transaction Type Code"),
         )
     if code[:2] == "00":
-        b2c = doc.doctype == "Sales Invoice" and frappe.db.get_value("Customer", doc.customer, "custom_is_b2c_customer")
+        b2c = doc.doctype == "Sales Invoice" and frappe.db.get_value("Customer", doc.customer, "e_inv_is_b2c_customer")
         code = ("01" if b2c else "10") + code[2:]
     elif code[:2] == "11":
         frappe.throw(
@@ -161,8 +161,8 @@ def issuing_party(doc):
         frappe.throw("<br>".join(errors), title=_("Company Address Incomplete"))
 
     identifiers = []
-    if company.get("custom_trade_license_number"):
-        identifiers.append({"type": "TL", "value": company.custom_trade_license_number})
+    if company.get("e_inv_trade_license_number"):
+        identifiers.append({"type": "TL", "value": company.e_inv_trade_license_number})
 
     result = {
         "legal_name": company.company_name,
@@ -224,7 +224,7 @@ def receiving_party(doc):
     result = {
         "legal_name": party_name,
         "trade_name": party_name,
-        "peppol_id": format_peppol_id(party.get("custom_peppol_id") or party.tax_id, label),
+        "peppol_id": format_peppol_id(party.get("e_inv_peppol_id") or party.tax_id, label),
         "vat_number": party.tax_id or None,
         "street_address": address.address_line1,
         "additional_street_address": address.address_line2 or None,
@@ -243,10 +243,10 @@ def receiving_party(doc):
             frappe.throw(_("Invalid Oman special zone {0} on {1}").format(zone, address.name))
         result["country_subdivision_code"] = zone
 
-    trade_license = (party.get("custom_trade_license_number") or "").strip()
+    trade_license = (party.get("e_inv_trade_license_number") or "").strip()
     if trade_license:
         identifier = {"type": "TL", "value": trade_license}
-        authority = (party.get("custom_legal_registration_authority") or "").strip()
+        authority = (party.get("e_inv_legal_registration_authority") or "").strip()
         if authority:
             identifier["authority_name"] = authority
         result["identifiers"] = [identifier]
@@ -322,7 +322,7 @@ def payment_means(doc):
     for pay in doc.get("payments") or []:
         if not pay.mode_of_payment:
             continue
-        label = frappe.db.get_value("Mode of Payment", pay.mode_of_payment, "custom_payment_means_codes")
+        label = frappe.db.get_value("Mode of Payment", pay.mode_of_payment, "e_inv_payment_means")
         code = code_of(label)
         if not code:
             frappe.throw(
@@ -335,7 +335,7 @@ def payment_means(doc):
         rows.append(_payment_entry(code, doc.company, account))
 
     if not rows:
-        code = code_of(doc.get("custom_payment_means_codes"))
+        code = code_of(doc.get("e_inv_payment_means"))
         if not code:
             code = "30" if _company_bank(doc.company) else "1"
         rows.append(_payment_entry(code, doc.company))
@@ -364,14 +364,14 @@ def _line_tax(doc, item, profile, default_rate):
     template = frappe.get_doc("Item Tax Template", item.item_tax_template) if item.item_tax_template else None
     if template:
         rate = flt(template.taxes[0].tax_rate) if template.taxes else default_rate
-        category = _vat_category(template.get("custom_vat_category"), profile, template.name)
-        exemption = template.get("custom_om_vat_exemption_reason_code")
-        zero = template.get("custom_om_zero_rating_reason_code")
+        category = _vat_category(template.get("e_inv_vat_category"), profile, template.name)
+        exemption = template.get("e_inv_om_vat_exemption_reason")
+        zero = template.get("e_inv_om_zero_rating_reason")
     else:
         rate = default_rate
-        category = _vat_category(doc.get("custom_vat_category"), profile, doc.name)
-        exemption = doc.get("custom_om_vat_exemption_reason_code")
-        zero = doc.get("custom_om_zero_rating_reason_code")
+        category = _vat_category(doc.get("e_inv_vat_category"), profile, doc.name)
+        exemption = doc.get("e_inv_om_vat_exemption_reason")
+        zero = doc.get("e_inv_om_zero_rating_reason")
 
     if not category:
         category = "S" if rate > 0 else None
@@ -402,9 +402,9 @@ def invoice_lines(doc, profile, d):
         if not item_qty:
             frappe.throw(_("Quantity must not be zero for item {0}").format(item.item_code))
 
-        kind = (item.get("custom_item_type_codes") or "").strip()[:1].upper()
-        hs_code = (item.get("custom_hs_code_") or "").strip() or None
-        sac_code = (item.get("custom_sac_code") or "").strip() or None
+        kind = (item.get("e_inv_item_type") or "").strip()[:1].upper()
+        hs_code = (item.get("e_inv_hs_code") or "").strip() or None
+        sac_code = (item.get("e_inv_sac_code") or "").strip() or None
         if kind not in ("G", "S", "B"):
             frappe.throw(_("Item Type (Goods / Services / Both) is missing for item {0}").format(item.item_code))
         if kind in ("G", "B") and not hs_code:
@@ -505,7 +505,7 @@ def due_date(doc):
 
 
 def invoice_period(doc):
-    code = (doc.get("custom_frequency_billing_code_list") or "").strip()
+    code = (doc.get("e_inv_billing_frequency") or "").strip()
     if not code:
         return None
     if code not in FREQUENCY_CODES:
@@ -516,8 +516,8 @@ def invoice_period(doc):
 
 
 def notes(doc):
-    text = (doc.get("custom_invoice_note") or "").strip()
-    if (doc.get("custom_frequency_billing_code_list") or "") == "OTH" and not text:
+    text = (doc.get("e_inv_note") or "").strip()
+    if (doc.get("e_inv_billing_frequency") or "") == "OTH" and not text:
         frappe.throw(_("Invoice Note is required when Frequency of Billing is OTH."))
     return [{"text": text}] if text else None
 
@@ -541,7 +541,7 @@ def preceding_invoice(doc):
         date = frappe.db.get_value(doc.doctype, original, "posting_date")
         ref = {"id": original, "uuid": invoice_uuid(doc.doctype, original), "issue_date": str(date)}
         return [ref], original
-    manual = doc.get("custom_return_against_for_einvoice")
+    manual = doc.get("e_inv_return_against")
     if manual:
         return [{"id": manual}], manual
     frappe.throw(_("Credit / Debit Note {0} must reference the original invoice (Return Against).").format(doc.name))
@@ -550,7 +550,7 @@ def preceding_invoice(doc):
 def credit_note_reason(doc):
     if not doc.get("is_return"):
         return None
-    code = (code_of(doc.get("custom_om_credit_note_reason_code")) or "").upper()
+    code = (code_of(doc.get("e_inv_om_credit_note_reason")) or "").upper()
     if code not in CREDIT_NOTE_REASONS:
         frappe.throw(
             _("Select an Oman Credit Note Reason (CAN, VAT, VAL, QTY or OTH) on {0}.").format(doc.name),

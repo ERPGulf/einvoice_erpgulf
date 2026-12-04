@@ -105,9 +105,9 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Success Log",
+   "label": "E-Invoice Submission Log",
    "link_count": 0,
-   "link_to": "E-Invoice Success Log",
+   "link_to": "E-Invoice Submission Log",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -136,7 +136,7 @@
    "is_query_report": 0,
    "label": "Provider Settings",
    "link_count": 0,
-   "link_to": "E-Invoice Provider Settings",
+   "link_to": "E-Invoice Settings",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -202,7 +202,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-11-29 12:00:00.000000",
+ "modified": "2026-12-02 19:30:00.000000",
  "modified_by": "Administrator",
  "module": "E-Invoice",
  "name": "E-Invoice",
@@ -236,7 +236,7 @@
    "color": "Grey",
    "doc_view": "List",
    "label": "Provider Settings",
-   "link_to": "E-Invoice Provider Settings",
+   "link_to": "E-Invoice Settings",
    "type": "DocType"
   },
   {
@@ -252,7 +252,7 @@
    "format": "{} Failed",
    "label": "Failed Sales Invoices",
    "link_to": "Sales Invoice",
-   "stats_filter": "[[\"Sales Invoice\", \"docstatus\", \"=\", 1], [\"Sales Invoice\", \"custom_reporting_status\", \"in\", [\"failed\", \"rejected\"]]]",
+   "stats_filter": "[[\"Sales Invoice\", \"docstatus\", \"=\", 1], [\"Sales Invoice\", \"e_inv_reporting_status\", \"in\", [\"failed\", \"rejected\"]]]",
    "type": "DocType"
   },
   {

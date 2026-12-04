@@ -125,17 +125,18 @@ einvoice_erpgulf/einvoice_erpgulf/
 ├── countries/
 │   ├── ae/
 │   │   ├── profile.py            # AeProfile(PintProfile): 0235, TIN from TRN, emirates, VAT codes, PINT-AE IDs
-│   │   ├── fixtures/custom_field.json   # UAE-only fields and labels (Emirate, FZ beneficiary, RCM codes…)
+│   │   ├── custom_fields.py             # UAE-only fields: invoice codes (transaction type, exemption, RCM…), Customer / Supplier registration (FZ beneficiary…)
+│   │   ├── fixtures/custom_field.json   # Emirate on Address
 │   │   └── providers/
 │   │       ├── flick/            # adapter.py, sales_json.py, purchase_json.py
 │   │       ├── marmin/adapter.py
 │   │       └── suntech/adapter.py
-│   ├── om/   profile.py, fixtures/, providers/      # Oman (PINT-OM)
-│   └── be/   profile.py, fixtures/, providers/      # Belgium (BIS 3.0)
+│   ├── om/   profile.py, custom_fields.py, fixtures/, providers/   # Oman (PINT-OM)
+│   └── be/   profile.py, providers/                 # Belgium (BIS 3.0)
 │
 ├── e_invoice/                    # the Frappe module: doctypes, dashboard page, reports, workspace
-├── fixtures/custom_field.json    # shared custom fields (generic names: custom_einvoice_*)
-└── public/js/                    # form scripts: buttons, ribbon (einvoice_common.js), tooltips, bulk submit
+├── fixtures/custom_field.json    # Environment (E-Invoice Settings); every other field is in core/custom_fields.py
+└── public/js/                    # form scripts: buttons, tooltips, bulk submit
 ```
 
 The rule has three parts. If the code mentions a provider's URL, field name or JSON key, it goes inside that provider's folder. If two providers of the same country would have to agree on it for the tax authority to accept both invoices (a code table, a rounding rule, how a tax number becomes a Peppol ID), it goes in that country's `profile.py` — or in `core/standards/` when every country on that standard shares it. If it works the same for every country and is about ERPNext rather than the invoice format (buttons, scheduler, attachments, logs), it stays in `core/`.
@@ -154,7 +155,7 @@ Before anyone opens an editor, set expectations: most of the app does not care w
 
 - **The invoice data itself.** TRN, emirate, VAT category, UOM, type code, rounding — all of it comes from `profile.py` and the same Company/Customer/Address/Item fields. Every existing adapter builds its payload from the same `profile.py` calls; only the JSON key names differ.
   *On screen:* the same master data serves every ASP; switch the Company dropdown and nothing in the masters needs editing.
-- **The user experience.** Submit, the "E-Invoice Response" popup, the corner ribbon, Fetch Status, XML/PDF attachments, the cancel block, Webhook Logs, Incoming Invoices — identical for every ASP, because it is all common code reading `custom_reporting_status` and `custom_document_id`.
+- **The user experience.** Submit, the "E-Invoice Response" popup, the corner ribbon, Fetch Status, XML/PDF attachments, the cancel block, Webhook Logs, Incoming Invoices — identical for every ASP, because it is all common code reading `e_inv_reporting_status` and `e_inv_document_id`.
   *On screen:* an invoice sent through one ASP and one sent through another look the same in the list and on the form.
 - **The scheduler.** `sync_pending_invoices` runs every five minutes for every registered provider and calls *your* `get_document_status`; you never write a scheduler.
 - **Settings storage.** One *E-Invoice Settings* row per ASP and company, with the same fields: client id, secret, base URL override, webhook secret, participant id, last test status. Your adapter reads them from `self.settings`; you don't add a doctype.
@@ -181,7 +182,7 @@ Before anyone opens an editor, set expectations: most of the app does not care w
 - ASPs with per-company (multi-tenant) credentials rather than one account — Provider Settings is already keyed by company.
 - ASPs that require pre-registration of the customer's endpoint ID before the first invoice — do it inside `verify_auth` or `update_participant`; no common-code change.
 - Rate limits and batch submission — the adapter can queue inside `submit_invoice`; the invoice still shows "Sent to ASP" until status arrives.
-- Replacing an ASP for an existing customer — change the Company dropdown; old invoices keep their `custom_document_id` and ribbon, new ones go through the new adapter.
+- Replacing an ASP for an existing customer — change the Company dropdown; old invoices keep their `e_inv_document_id` and ribbon, new ones go through the new adapter.
 
 **The one-line rule:** if a change you are about to make is not inside `countries/<cc>/providers/<asp>/`, stop — either the thing is already common code, or it belongs in `profile.py` for everyone.
 
@@ -215,12 +216,12 @@ Copy the newest, most complete adapter under `countries/ae/providers/` as a star
 1. **Auth** — `_fetch_token()`, `get_auth_headers()`, `verify_auth()`: read `client_id` / `get_password("client_secret")` from `self.settings`, call the token URL, return the token; `verify_auth` should request a fresh token and set `last_test_status` / `last_test_on`. Always pass `timeout=`.
    *On screen:* Provider Settings → Verify → Last Test Status turns Success.
 2. **Submit** — `_build_payload()` and `submit_invoice()`: map Sales/Purchase Invoice, Company, Customer/Supplier and Address fields into the ASP's JSON using `profile.py` helpers, call `self.save_outgoing_payload(doc, payload)`, POST, return `parse_submit_response()` with the document id and status.
-   *On screen:* submit a Sales Invoice → "E-Invoice Response" popup, ribbon "Sent to ASP", `custom_document_id` filled, payload file attached.
+   *On screen:* submit a Sales Invoice → "E-Invoice Response" popup, ribbon "Sent to ASP", `e_inv_document_id` filled, payload file attached.
 3. **Status** — `get_document_status()` and `get_status_from_document_status()`: GET by document id, map the ASP's wording to the app's reporting statuses.
    *On screen:* the ribbon moving to "FTA Reported" / "FTA Pending" / "FTA Rejected" within five minutes (scheduler), or immediately via the status button.
 4. **Documents** — `get_document_xml()` / `get_document_pdf()`: download; the common code attaches.
    *On screen:* XML and PDF attachments on the invoice.
-5. **Webhook and incoming** — a whitelisted guest method that verifies the request with `webhook_secret`, logs the call, finds the invoice by `custom_document_id` and updates its status; `parse_incoming_invoice()` for received invoices.
+5. **Webhook and incoming** — a whitelisted guest method that verifies the request with `webhook_secret`, logs the call, finds the invoice by `e_inv_document_id` and updates its status; `parse_incoming_invoice()` for received invoices.
    *On screen:* *E-Invoice Webhook Log* (one row per call), *E-Invoice Incoming Invoice*, and the Webhook URL on Provider Settings.
 
 A minimal skeleton:
@@ -270,7 +271,7 @@ class NewAspAdapter(BaseAdapter):
         process = p.process_self_billing if doctype == "Purchase Invoice" else p.process_billing
         lines = [{
             "amount": p.money(item.net_amount),
-            "vat_category": p.tax_category_code(doc.custom_vat_category),
+            "vat_category": p.tax_category_code(doc.e_inv_vat_category),
         } for item in doc.items]
         ...
 ```
@@ -282,16 +283,16 @@ Each ASP sends webhooks differently, so the listener lives inside that ASP's ada
 1. A whitelisted guest method receives the POST, e.g. `providers.<asp>.adapter.<asp>_webhook_listener`.
 2. It verifies the request with the ASP's method (JWT, HMAC signature, UUID) using `webhook_secret` from Provider Settings. A listener that trusts the payload without verification will not be merged; if the ASP cannot sign, treat the payload as a pointer and re-fetch the status from the ASP before writing to any invoice.
 3. It writes a row to E-Invoice Webhook Log.
-4. It finds the invoice by `custom_document_id`, updates `custom_reporting_status` and attaches the XML/PDF when ready.
+4. It finds the invoice by `e_inv_document_id`, updates `e_inv_reporting_status` and attaches the XML/PDF when ready.
 5. For a received invoice, it creates a E-Invoice Incoming Invoice record.
 
 Webhooks can be missed, especially when the ASP doesn't retry. `status_sync.sync_pending_invoices` (scheduled every 5 minutes in `hooks.py`) already covers every ASP: it picks submitted invoices from the last 7 days that are not final yet or still miss their XML/PDF, and calls the company's adapter. A new ASP needs no scheduler entry of its own; it only needs a working `get_document_status`, plus the class flags from section 1 if its behaviour differs.
 
 ## 7. Custom fields — usually none
 
-The app's custom fields (`custom_document_id`, `custom_reporting_status`, `custom_einvoice_status`, TRN, emirate, VAT category…) live in `fixtures/custom_field.json` under module `einvoice_erpgulf` and already cover what PINT-AE needs. Only add a field if the ASP requires something no other ASP needs (like a profile id). Then give it *Depends On* for that provider, read it in your `_build_payload`, and export it to the same fixture.
+The app's fields already cover what PINT-AE needs. Sales / Purchase Invoice and item fields (`e_inv_document_id`, `e_inv_reporting_status`, `e_inv_status`, VAT category…) are defined in code in `core/custom_fields.py`, a country's invoice codes in `countries/<cc>/custom_fields.py`; Company, Customer, Supplier and Address fields (TRN, emirate…) are fixtures. Only add a field if the ASP requires something no other ASP needs (like a profile id). Then give it *Depends On* for that provider, read it in your `_build_payload`, and add it to the matching `CUSTOM_FIELDS` (invoice) or fixture (other doctypes).
 
-**On screen:** *Customize Form* → Sales Invoice / Company / Address → fields whose names start with `custom_` and module `einvoice_erpgulf`.
+**On screen:** *Customize Form* → Sales Invoice: the invoice fields are system-generated, like standard fields. Company / Customer / Address → fields whose names start with `custom_` and module `E-Invoice`.
 
 ## 8. Configure and switch on
 
@@ -328,7 +329,7 @@ A country is a profile class plus one line in `hooks.py`; providers come after, 
 
 1. **Pick the standard.** PINT (`core/standards/pint`) for the UAE-style markets — Oman, Singapore, Malaysia, Australia/NZ, Japan. EN 16931 / BIS 3.0 (`core/standards/en16931`) for Europe. If the country uses neither (CII / Factur-X, a clearance platform), that is a new folder under `core/standards/` first.
 2. **Write `countries/<cc>/profile.py`.** Subclass the standard and set only what is national: `country_code`, `country_name`, `authority_short`, `provider_label`, `currency` and `currency_decimals`, `endpoint_scheme`, `endpoint_id_from_tax_id`, `region_field` / `region_codes` / `region_required`, `tax_codes` if narrower, `pint_suffix` (PINT) and `validate_document` for national rules. `countries/om/profile.py` is the shortest example; `countries/be/profile.py` shows a European one.
-3. **Add country fields** in `countries/<cc>/fixtures/custom_field.json` — the region field on Address if the country has one, and any national registration fields. Re-declaring a shared field there (for example `Customer-custom_legal_registration_identifier_type` with a country-specific label) changes its label on sites in that country. These are installed by `bench migrate` for every country that has a Company.
+3. **Add country fields** in `countries/<cc>/custom_fields.py` (a `CUSTOM_FIELDS` dict of `e_inv_*` fields: invoice codes, national registration fields on Customer / Supplier), and the region field on Address, if the country has one, in `countries/<cc>/fixtures/custom_field.json`. Re-declaring a shared field in the country's fixture (for example `Customer-e_inv_legal_registration_identifier_type` with a country-specific label) changes its label on sites in that country. These are installed by `bench migrate` for every country that has a Company.
 4. **Register** it: `einvoice_countries["<Country name as on Company.country>"] = "einvoice_erpgulf.countries.<cc>.profile.<Cc>Profile"` and an empty `"<CC>": {}` under `einvoice_providers`.
 5. **Providers.** Each is `countries/<cc>/providers/<name>/adapter.py`. If the same ASP is accredited in the new country, copy its adapter folder into `countries/<cc>/providers/<name>/`, adjust it for that country's API, and register it under the new country code. Never import from another country's folder. For a provider that takes UBL XML rather than JSON (every European access point), `submit_invoice` is `xml = self.build_ubl(doc)` followed by the POST; `core/standards/ubl/builder.py` does the document from the profile.
 6. **Test** with the Testing Guide section 10 (and section 9 for each of its providers) on a Company whose Country is the new one; the ribbon labels, dropdown wording and address validation should all read as that country's.

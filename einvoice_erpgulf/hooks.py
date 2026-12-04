@@ -35,7 +35,8 @@ add_to_apps_screen = [
 #
 # To add a country:
 #   1. write countries/<cc>/profile.py (subclass PintProfile or EN16931Profile)
-#   2. add countries/<cc>/fixtures/custom_field.json for its own fields
+#   2. add its own fields in countries/<cc>/custom_fields.py (CUSTOM_FIELDS),
+#      and a region field on Address in countries/<cc>/fixtures/custom_field.json
 #   3. add one line here
 #   4. add an empty "<CC>": {} block under einvoice_providers below
 #   5. bench --site <site> migrate   (installs the country fields for
@@ -99,6 +100,7 @@ einvoice_providers = {
 # Company and appends every registered provider name to the dropdowns.
 after_install = "einvoice_erpgulf.core.setup.after_install"
 after_migrate = "einvoice_erpgulf.core.setup.after_migrate"
+before_uninstall = "einvoice_erpgulf.core.setup.before_uninstall"
 
 
 # =====================================================================
@@ -109,14 +111,11 @@ doctype_js = {
         "public/js/einvoice_common.js",
         "public/js/sales_invoice.js",
         "public/js/tooltip.js",
-        "public/js/badge_sales.js",
-        
     ],
     "Purchase Invoice": [
         "public/js/einvoice_common.js",
         "public/js/purchase.js",
         "public/js/tooltip_pos.js",
-        "public/js/badges_purchase.js",
     ],
     "E-Invoice Settings": "public/js/e_invoice_settings.js",
     "Supplier": "public/js/marmin_party.js",
@@ -127,11 +126,20 @@ doctype_list_js = {
     "Purchase Invoice": "public/js/bulk_submit_pur.js",
 }
 
+# The invoice's E-Invoice Submission Log under its Connections tab
+override_doctype_dashboards = {
+    "Sales Invoice": "einvoice_erpgulf.core.submission_log.sales_invoice_dashboard",
+    "Purchase Invoice": "einvoice_erpgulf.core.submission_log.purchase_invoice_dashboard",
+}
+
 
 # =====================================================================
 # Document events
 # =====================================================================
 doc_events = {
+    "Item": {
+        "validate": "einvoice_erpgulf.core.validation.set_item_einvoice_defaults",
+    },
     "Sales Invoice": {
         "on_submit": "einvoice_erpgulf.core.submit_sales.generate_and_send_einvoice",
         "before_submit": "einvoice_erpgulf.core.validation.validate_accredited_service_provider",
@@ -146,9 +154,10 @@ doc_events = {
 
 
 # =====================================================================
-# Fixtures: the shared (country-neutral) custom fields.
-# Country-specific fields live in countries/<cc>/fixtures and are
-# installed by core/setup.py, not by this list.
+# Fixtures: the shared (country-neutral) custom fields not defined in code.
+# Sales / Purchase Invoice, item, Item Tax Template and Mode of Payment fields
+# are defined in core/custom_fields.py; country fields live in countries/<cc>/
+# and are installed by core/setup.py, not by this list.
 # =====================================================================
 fixtures = [
     {"dt": "Custom Field", "filters": [["module", "=", "E-Invoice"]]},

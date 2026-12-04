@@ -43,13 +43,13 @@ def get_columns():
             'width': 160
         },
         {
-            'fieldname': 'custom_reporting_status',
+            'fieldname': 'e_inv_reporting_status',
             'label': _('Reporting Status'),
             'fieldtype': 'Data',
             'width': 160
         },
         {
-            'fieldname': 'custom_einvoice_status',
+            'fieldname': 'e_inv_status',
             'label': _('E-Invoice Status'),
             'fieldtype': 'Data',
             'width': 180
@@ -84,20 +84,20 @@ def get_data(filters):
     # ✅ STATUS LOGIC
     # ======================
     if status == "Reported":
-        conditions.append("custom_reporting_status = 'reported'")
+        conditions.append("e_inv_reporting_status = 'reported'")
 
     elif status == "Failed":
-        conditions.append("custom_reporting_status = 'failed'")
+        conditions.append("e_inv_reporting_status = 'failed'")
 
     elif status == "Success":
-        conditions.append("custom_einvoice_status = 'Success'")
+        conditions.append("e_inv_status = 'Success'")
 
     elif status == "Not Submitted":
         conditions.append("""
             (
                 docstatus = 0
-                OR IFNULL(custom_einvoice_status, '') = ''
-                OR custom_einvoice_status = 'Not Submitted'
+                OR IFNULL(e_inv_status, '') = ''
+                OR e_inv_status = 'Not Submitted'
             )
         """)
 
@@ -108,8 +108,8 @@ def get_data(filters):
     elif status:
         conditions.append("""
             (
-                custom_reporting_status = %(status)s
-                OR custom_einvoice_status = %(status)s
+                e_inv_reporting_status = %(status)s
+                OR e_inv_status = %(status)s
             )
         """)
         params["status"] = status
@@ -125,8 +125,8 @@ def get_data(filters):
         customer_name,
         posting_date,
         grand_total,
-        custom_reporting_status,
-        custom_einvoice_status,
+        e_inv_reporting_status,
+        e_inv_status,
         docstatus
     FROM `tabSales Invoice`
     WHERE """ + where_clause + """

@@ -1,0 +1,185 @@
+{
+    "actions": [],
+    "allow_rename": 0,
+    "creation": "2026-06-02 13:13:10.573412",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "field_order": [
+        "reference_doctype",
+        "reference_name",
+        "title",
+        "document_id",
+        "participant_id",
+        "column_break_tczf",
+        "status",
+        "reporting_status",
+        "exchange_status",
+        "documents_section",
+        "document_xml",
+        "documents_column",
+        "document_pdf",
+        "responses_section",
+        "submit_response",
+        "responses_column",
+        "status_response"
+    ],
+    "fields": [
+        {
+            "fieldname": "reference_doctype",
+            "fieldtype": "Link",
+            "label": "Reference Type",
+            "options": "DocType",
+            "in_standard_filter": 1,
+            "search_index": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "reference_name",
+            "fieldtype": "Dynamic Link",
+            "label": "Invoice",
+            "options": "reference_doctype",
+            "in_list_view": 1,
+            "in_standard_filter": 1,
+            "search_index": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "title",
+            "fieldtype": "Data",
+            "label": "Title",
+            "hidden": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "document_id",
+            "fieldtype": "Data",
+            "label": "Document ID",
+            "in_list_view": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "participant_id",
+            "fieldtype": "Data",
+            "label": "Participant ID",
+            "read_only": 1
+        },
+        {
+            "fieldname": "column_break_tczf",
+            "fieldtype": "Column Break"
+        },
+        {
+            "fieldname": "status",
+            "fieldtype": "Data",
+            "label": "E-Invoice Status",
+            "in_list_view": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "reporting_status",
+            "fieldtype": "Data",
+            "label": "Reporting Status",
+            "in_list_view": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "exchange_status",
+            "fieldtype": "Data",
+            "label": "Exchange Status",
+            "read_only": 1
+        },
+        {
+            "fieldname": "documents_section",
+            "fieldtype": "Section Break",
+            "label": "Documents"
+        },
+        {
+            "fieldname": "document_xml",
+            "fieldtype": "Attach",
+            "label": "E-Invoice XML",
+            "description": "The XML the provider returned. It is also attached to the invoice.",
+            "read_only": 1
+        },
+        {
+            "fieldname": "documents_column",
+            "fieldtype": "Column Break"
+        },
+        {
+            "fieldname": "document_pdf",
+            "fieldtype": "Attach",
+            "label": "E-Invoice PDF",
+            "description": "The PDF the provider returned. It is also attached to the invoice.",
+            "read_only": 1
+        },
+        {
+            "fieldname": "responses_section",
+            "fieldtype": "Section Break",
+            "label": "Provider Responses",
+            "description": "The latest raw replies from the provider."
+        },
+        {
+            "fieldname": "submit_response",
+            "fieldtype": "Long Text",
+            "label": "Submit Response",
+            "read_only": 1
+        },
+        {
+            "fieldname": "responses_column",
+            "fieldtype": "Column Break"
+        },
+        {
+            "fieldname": "status_response",
+            "fieldtype": "Long Text",
+            "label": "Document Status Response",
+            "read_only": 1
+        }
+    ],
+    "grid_page_length": 50,
+    "index_web_pages_for_search": 0,
+    "links": [],
+    "modified": "2026-12-02 18:00:00.000000",
+    "modified_by": "Administrator",
+    "module": "E-Invoice",
+    "name": "E-Invoice Submission Log",
+    "owner": "Administrator",
+    "permissions": [
+        {
+            "create": 1,
+            "delete": 1,
+            "email": 1,
+            "export": 1,
+            "print": 1,
+            "read": 1,
+            "report": 1,
+            "role": "System Manager",
+            "share": 1,
+            "write": 1
+        },
+        {
+            "email": 1,
+            "export": 1,
+            "print": 1,
+            "read": 1,
+            "report": 1,
+            "role": "Accounts Manager",
+            "share": 1
+        },
+        {
+            "email": 1,
+            "print": 1,
+            "read": 1,
+            "report": 1,
+            "role": "Accounts User"
+        }
+    ],
+    "row_format": "Dynamic",
+    "rows_threshold_for_grid_search": 20,
+    "sort_field": "modified",
+    "sort_order": "DESC",
+    "states": [],
+    "title_field": "title",
+    "show_title_field_in_link": 0,
+    "search_fields": "reference_name,document_id",
+    "in_create": 1,
+    "track_changes": 1,
+    "description": "One record per e-invoice: the provider's replies and the e-invoice XML and PDF."
+}

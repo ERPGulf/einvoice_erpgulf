@@ -39,7 +39,7 @@ EVENT_DESTINATIONS_PATH = "/event-destinations"
 WEBHOOK_EVENTS = ("document.delivered", "document.received")
 WEBHOOK_AUTH_HEADER = "X-Acube-Token"
 
-# A-Cube document status -> our custom_reporting_status.
+# A-Cube document status -> our e_inv_reporting_status.
 # TODO confirm on the first sandbox run: A-Cube reports the TDD to the FTA as
 # part of the exchange, so "delivered" is treated as FTA reported here.
 STATUS_MAP = {
@@ -218,21 +218,21 @@ class ACubeAdapter(BaseAdapter):
 		"""(identifier, scheme agency code, authority) for PartyLegalEntity/CompanyID.
 		Trade licence fields when filled, else the TIN (fallback)."""
 		value = (
-			party_doc.get("custom_trade_license_number")
+			party_doc.get("e_inv_trade_license_number")
 			or party_doc.get("custom_legal_registration_identifier")
 			or fallback
 		)
-		label = party_doc.get("custom_legal_registration_identifier_type") or "Commercial/Trade license"
+		label = party_doc.get("e_inv_legal_registration_identifier_type") or "Commercial/Trade license"
 		code = (getattr(self.profile, "legal_registration_types", {}) or {}).get(label, "TL")
-		return value, code, party_doc.get("custom_legal_registration_authority")
+		return value, code, party_doc.get("e_inv_legal_registration_authority")
 	def _apply_payment_means(self, root, doc):
 		"""PaymentMeansCode from the first payment row's Mode of Payment
-		(custom_payment_means_codes, e.g. "10 - Cash"). For bank transfers the
+		(e_inv_payment_means, e.g. "10 - Cash"). For bank transfers the
 		company IBAN goes in PayeeFinancialAccount (ibr-192-ae)."""
 		code = None
 		for row in doc.get("payments") or []:
 			if row.mode_of_payment:
-				value = frappe.db.get_value("Mode of Payment", row.mode_of_payment, "custom_payment_means_codes")
+				value = frappe.db.get_value("Mode of Payment", row.mode_of_payment, "e_inv_payment_means")
 				if value:
 					code = value.split(" - ")[0].strip()
 					break
@@ -417,7 +417,7 @@ class ACubeAdapter(BaseAdapter):
 
 	# ---------------------------------------------------------- status
 	def _document_id(self, doc):
-		document_id = doc.get("custom_document_id")
+		document_id = doc.get("e_inv_document_id")
 		if not document_id:
 			frappe.throw(_("Document ID not found on {0}. Send it to A-Cube first.").format(doc.name))
 		return document_id
@@ -648,7 +648,7 @@ def _refresh_outgoing(document_id):
 	from einvoice_erpgulf.core.status_sync import refresh_invoice_status
 
 	for doctype in ("Sales Invoice", "Purchase Invoice"):
-		name = frappe.db.get_value(doctype, {"custom_document_id": document_id}, "name")
+		name = frappe.db.get_value(doctype, {"e_inv_document_id": document_id}, "name")
 		if name:
 			refresh_invoice_status(doctype, name)
 

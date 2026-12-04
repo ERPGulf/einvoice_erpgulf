@@ -232,7 +232,7 @@ def get_invoice_period(sales_invoice_doc):
     }
     start_date = sales_invoice_doc.posting_date
     end_date = sales_invoice_doc.due_date
-    description_code = sales_invoice_doc.custom_frequency_billing_code_list
+    description_code = sales_invoice_doc.e_inv_billing_frequency
     if start_date and end_date and not description_code:
         frappe.throw(_(
             "Please select a Frequency of Billing (Invoice Period Description Code)"
@@ -246,7 +246,7 @@ def get_invoice_period(sales_invoice_doc):
             "Invoice Period Start Date is mandatory when End Date is provided"
         ))
 
-    if getattr(sales_invoice_doc, "custom_invoice_transaction_type_code", None) == "X1XXXXX : Deemed supply transaction":
+    if getattr(sales_invoice_doc, "e_inv_transaction_type", None) == "X1XXXXX : Deemed supply transaction":
         if not start_date or not end_date or not description_code:
             frappe.throw(_(
                 "Invoice Period (Start Date, End Date and Frequency) "
@@ -265,8 +265,8 @@ def get_invoice_notes(sales_invoice_doc):
     """
     IBT-022 / ibr-160-ae compliant Invoice Note resolver
     """
-    frequency_code = sales_invoice_doc.custom_frequency_billing_code_list
-    invoice_note = getattr(sales_invoice_doc, "custom_invoice_note", None)
+    frequency_code = sales_invoice_doc.e_inv_billing_frequency
+    invoice_note = getattr(sales_invoice_doc, "e_inv_note", None)
     if frequency_code == "OTH" and not invoice_note:
         frappe.throw(_(
             "Invoice Note (IBT-022) is mandatory when Frequency of Billing is 'OTH'"
@@ -338,7 +338,7 @@ def get_transaction_type_code(sales_invoice_doc):
     """
     raw = getattr(
         sales_invoice_doc,
-        "custom_invoice_transaction_type_code",
+        "e_inv_transaction_type",
         None
     )
     if not raw:
@@ -379,20 +379,20 @@ def validate_receiving_party_fields(
     if not address_data.email_id:
         errors.append("IBR-011: Electronic email id (IBT-049) MUST be provided in customer address")
     if is_credit_note :
-        if not customer_doc.custom_trade_license_number:
+        if not customer_doc.e_inv_trade_license_number:
             errors.append(
                 "IBR-136-ae: Legal registration identifier (IBT-047) "
                 "MUST be present for Credit Note or Out of Scope invoice in customer master"
             )
     if transaction_type_code != "XXXXXXX1":  # Not export
-        if not customer_doc.tax_id and not customer_doc.custom_trade_license_number:
+        if not customer_doc.tax_id and not customer_doc.e_inv_trade_license_number:
             errors.append(
                 "IBR-135-ae: Either VAT identifier (IBT-048) "
                 "or legal identifier (IBT-046) MUST be present in customer master"
             )
 
     # for item in items:
-    #     if item.get("vat_category") == "Reverse Charge":
+    #     if item.get("e_inv_vat_category") == "Reverse Charge":
     #         if not customer_doc.tax_id:
     #             errors.append(
     #                 "IBR-103-ae: VAT identifier (IBT-048) MUST be provided "
@@ -400,7 +400,7 @@ def validate_receiving_party_fields(
     #             )
     #         break
     if transaction_type_code and transaction_type_code.startswith("1"):
-        if not customer_doc.custom_fz_beneficiary_id:
+        if not customer_doc.e_inv_fz_beneficiary_id:
             errors.append(
                 "IBR-007-ae: FZ Beneficiary ID (BTAE-01) MUST be provided "
                 "for Free Trade Zone transaction in customer master"
@@ -426,15 +426,15 @@ def get_item_data(sales_invoice_doc, vat_rate):
         if item.qty <= 0 and not sales_invoice_doc.is_return:
             frappe.throw(_(f"Invoiced quantity must be greater than zero for item {item.item_name}"))
 
-        if not item.custom_item_type_codes:
+        if not item.e_inv_item_type:
             frappe.throw(_("Item type (Goods / Services / Both) missing for item {item.item_name}"))
-        if item.custom_item_type_codes == "G - Goods" and not item.custom_hs_code_:
+        if item.e_inv_item_type == "G - Goods" and not item.e_inv_hs_code:
             frappe.throw(_("HS code missing for item {item.item_name}"))
 
-        if item.custom_item_type_codes == "S - Services" and not item.custom_sac_code:
+        if item.e_inv_item_type == "S - Services" and not item.e_inv_sac_code:
             frappe.throw(_("SAC code missing for item {item.item_name}"))
 
-        if item.custom_item_type_codes == "B - Both" and (not item.custom_hs_code_ or not item.custom_sac_code):
+        if item.e_inv_item_type == "B - Both" and (not item.e_inv_hs_code or not item.e_inv_sac_code):
             frappe.throw(_("HS/SAC code missing for item {item.item_name}"))
 
         # If any item has an item tax template, enforce it for all
@@ -442,20 +442,20 @@ def get_item_data(sales_invoice_doc, vat_rate):
             frappe.throw(_("Item {item.item_name} must have an Item Tax Template because other items have one."))
 
         # Classification & commodity
-        if item.custom_item_type_codes == "G - Goods":
-            classification_code = item.custom_hs_code_
-            hs_code = item.custom_hs_code_
+        if item.e_inv_item_type == "G - Goods":
+            classification_code = item.e_inv_hs_code
+            hs_code = item.e_inv_hs_code
             sac_code = None
             commodity_code = "G"
-        elif item.custom_item_type_codes == "S - Services":
-            classification_code = item.custom_sac_code
+        elif item.e_inv_item_type == "S - Services":
+            classification_code = item.e_inv_sac_code
             hs_code = None
-            sac_code = item.custom_sac_code
+            sac_code = item.e_inv_sac_code
             commodity_code = "S"
-        elif item.custom_item_type_codes == "B - Both":
-            classification_code = item.custom_hs_code_  # HS primary
-            hs_code = item.custom_hs_code_
-            sac_code = item.custom_sac_code
+        elif item.e_inv_item_type == "B - Both":
+            classification_code = item.e_inv_hs_code  # HS primary
+            hs_code = item.e_inv_hs_code
+            sac_code = item.e_inv_sac_code
             commodity_code = "B"
 
         # Amounts
@@ -465,7 +465,7 @@ def get_item_data(sales_invoice_doc, vat_rate):
         # Determine VAT category and percentage
         if item.item_tax_template:
             item_tax_template = frappe.get_doc("Item Tax Template", item.item_tax_template)
-            vat_category = item_tax_template.custom_vat_category
+            vat_category = item_tax_template.e_inv_vat_category
             if not vat_category:
                 frappe.throw(_("Set VAT Category on Item Tax Template {0}").format(item.item_tax_template))
             if item_tax_template.taxes:
@@ -473,19 +473,19 @@ def get_item_data(sales_invoice_doc, vat_rate):
             else:
                 tax_rate = vat_rate
         else:
-            vat_category = sales_invoice_doc.custom_vat_category
+            vat_category = sales_invoice_doc.e_inv_vat_category
             tax_rate = vat_rate
 
         if item.item_tax_template:
             exemption_reason = (
-                item_tax_template.custom_vat_exemption_reason_code
+                item_tax_template.e_inv_vat_exemption_reason
             )
             rcm_nature_code = (
-                item_tax_template.custom_rcm_nature_code
+                item_tax_template.e_inv_rcm_nature
             )
         else:
-            exemption_reason = sales_invoice_doc.custom_vat_exemption_reason_code
-            rcm_nature_code = sales_invoice_doc.custom_rcm_nature_code
+            exemption_reason = sales_invoice_doc.e_inv_vat_exemption_reason
+            rcm_nature_code = sales_invoice_doc.e_inv_rcm_nature
             
         tax = net * Decimal(tax_rate) / Decimal(100)
         total_tax += tax
@@ -531,12 +531,12 @@ def get_payment_means(sales_invoice_doc):
         return None
     if getattr(
         sales_invoice_doc,
-        "custom_invoice_transaction_type_code",
+        "e_inv_transaction_type",
         None
     ) == "X1XXXXX : Deemed supply transaction":
         return None
 
-    payment_option = sales_invoice_doc.custom_payment_means_codes
+    payment_option = sales_invoice_doc.e_inv_payment_means
 
     if not payment_option:
         frappe.throw(_("Payment means type code (IBT-081) is mandatory"))
@@ -602,7 +602,7 @@ def get_payment_means(sales_invoice_doc):
     }
 def get_invoice_transaction_metadata(doc):
     """Extracts the invoice transaction type code and returns a dict of boolean flags for each transaction type."""
-    code = (doc.custom_invoice_transaction_type_code or "").strip()
+    code = (doc.e_inv_transaction_type or "").strip()
 
     if not code:
         return {
@@ -634,13 +634,13 @@ def get_invoice_transaction_metadata(doc):
 def get_payment_means(purchase_invoice_doc):
     """Build UAE e-invoicing payment_means for Purchase Invoice.
 
-    custom_payment_means_codes on Purchase Invoice is a Select like
+    e_inv_payment_means on Purchase Invoice is a Select like
     "10 - Cash" / "30 - Credit transfer"; only the code before " - " is sent.
     Payment means is mandatory except on credit/debit notes and deemed supply (ibr-191-ae).
     """
     payment_means_list = []
 
-    pm_value = (purchase_invoice_doc.get("custom_payment_means_codes") or "").strip()
+    pm_value = (purchase_invoice_doc.get("e_inv_payment_means") or "").strip()
 
     if pm_value:
         payment_code = pm_value.split(" - ")[0].strip()
@@ -663,7 +663,7 @@ def add_credit_note_details(invoice_doc, invoice_json):
     if not invoice_doc.is_return:
         return invoice_json
 
-    raw_value = (invoice_doc.custom_credit_note_reason_code or "").strip()
+    raw_value = (invoice_doc.e_inv_credit_note_reason or "").strip()
     if not raw_value:
         frappe.throw(_("Please select a Credit Note Reason Code on this debit note before submitting."))
 
@@ -690,7 +690,7 @@ def build_uae_invoice_json(invoice_number):
     if not is_einvoice_enabled(company_doc.name):
         frappe.throw(_("UAE E-invoicing not Enabled....pls enable to submit PEPPOL"))
         pass
-    if sales_invoice_doc.custom_submit_to_authority!=1 :
+    if sales_invoice_doc.e_inv_submit_to_authority!=1 :
         frappe.throw(_("Submit to FTA not Enabled....pls enable to submit PEPPOL"))
         pass
     customer_doc = frappe.get_doc("Supplier", sales_invoice_doc.supplier)
@@ -734,7 +734,7 @@ def build_uae_invoice_json(invoice_number):
         )
     receiving_party = {
                 "trade_name":  customer_doc.supplier_name,
-                "peppol_id": format_peppol_id(customer_doc.custom_peppol_id or customer_doc.tax_id),
+                "peppol_id": format_peppol_id(customer_doc.e_inv_peppol_id or customer_doc.tax_id),
                 "street_address": address_data.address_line1,
                 "city_address": address_data.city,
                 "additional_street_address": address_data.address_line2,
@@ -759,13 +759,13 @@ def build_uae_invoice_json(invoice_number):
     if customer_doc.tax_id:
         identifiers["AE:VAT"] = {"value": customer_doc.tax_id}
 
-    reg_type = customer_doc.get("custom_legal_registration_identifier_type")
+    reg_type = customer_doc.get("e_inv_legal_registration_identifier_type")
     if reg_type:
-        if not customer_doc.get("custom_trade_license_number"):
+        if not customer_doc.get("e_inv_trade_license_number"):
             frappe.throw(_("Legal Registration Number is mandatory on Supplier {0}").format(customer_doc.name))
         scheme = LEGAL_REGISTRATION_TYPES.get(reg_type, "TL")
-        entry = {"value": customer_doc.custom_trade_license_number}
-        auth = (customer_doc.get("custom_legal_registration_authority") or "").strip()
+        entry = {"value": customer_doc.e_inv_trade_license_number}
+        auth = (customer_doc.get("e_inv_legal_registration_authority") or "").strip()
         if auth:
             entry["authority_name"] = auth
         identifiers[f"AE:{scheme}"] = entry
@@ -777,14 +777,14 @@ def build_uae_invoice_json(invoice_number):
 
     receiving_party["identifiers"] = identifiers
     if is_ftz:
-        if not customer_doc.custom_fz_beneficiary_id:
+        if not customer_doc.e_inv_fz_beneficiary_id:
             frappe.throw(_(
                 "FZ Beneficiary ID (BTAE-01) is mandatory for "
                 "Free Trade Zone transactions (1XXXXXX)"
             ))
 
         receiving_party["fz_beneficiary_id"] = (
-            customer_doc.custom_fz_beneficiary_id
+            customer_doc.e_inv_fz_beneficiary_id
         )
 
     

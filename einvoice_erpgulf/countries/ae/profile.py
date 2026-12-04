@@ -34,7 +34,7 @@ EMIRATE_NAMES_TEXT = "Abu Dhabi, Dubai, Sharjah, Ajman, Umm Al Quwain, Ras Al Kh
 # UNCL5305 VAT category codes allowed by PINT-AE
 VAT_CODES = ("S", "Z", "E", "AE", "O", "N")
 
-# Full labels (lower-cased) accepted on custom_vat_category and Item Tax Template
+# Full labels (lower-cased) accepted on vat_category and Item Tax Template
 VAT_CATEGORY_LABELS = {
 	"s - standard rated": "S",
 	"standard rated": "S",
@@ -57,7 +57,7 @@ VAT_CATEGORY_LABELS = {
 	"n": "N",
 }
 
-# custom_legal_registration_identifier_type option -> BTAE-15/16 type code
+# e_inv_legal_registration_identifier_type option -> BTAE-15/16 type code
 LEGAL_REGISTRATION_TYPES = {
 	"Commercial/Trade license": "TL",
 	"Emirates ID": "EID",
@@ -172,12 +172,12 @@ def vat_category_code(label):
 
 
 def transaction_type_pattern(doc):
-	"""custom_invoice_transaction_type_code ('1XXXXXX : Free trade zone
+	"""e_inv_transaction_type ('1XXXXXX : Free trade zone
 	transaction') -> the 7-character X/1 pattern, or None when unset."""
 	raw = (
-		doc.get("custom_invoice_transaction_type_code")
+		doc.get("e_inv_transaction_type")
 		if hasattr(doc, "get")
-		else getattr(doc, "custom_invoice_transaction_type_code", None)
+		else getattr(doc, "e_inv_transaction_type", None)
 	)
 	if not raw:
 		return None
@@ -185,7 +185,7 @@ def transaction_type_pattern(doc):
 
 
 def transaction_type_flags(doc):
-	"""custom_invoice_transaction_type_code -> the 8-character 0/1 flag
+	"""e_inv_transaction_type -> the 8-character 0/1 flag
 	string BTAE-02 needs ('1XXXXXX' -> '10000000')."""
 	raw = transaction_type_pattern(doc) or ""
 	bits = "".join("1" if c == "1" else "0" for c in raw)

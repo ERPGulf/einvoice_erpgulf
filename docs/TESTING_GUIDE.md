@@ -60,8 +60,8 @@ Test data used below (adjust to what your ASP sandbox accepts):
 | --- | --- | --- | --- |
 | 3.1 | Tooltips | Open a new Sales Invoice; hover the info icon next to *VAT Category* | Tooltip text appears with "Click to learn more →"; clicking opens the field reference page |
 | 3.2 | Standard-rated B2B invoice | Customer Al Noor, item Laptop ×2, taxes UAE VAT 5%, VAT Category *S - Standard rated* → Submit | *E-Invoice Response* dialog with HTTP 200/201. After closing: E-Invoice Status = Success, Reporting Status = pending (or reported), Document ID filled, badge *Pending* or *Reported* |
-| 3.3 | Success log | Open *E-Invoice Success Log* list | Newest row has this invoice number and document ID |
-| 3.4 | Attachments | Look at the invoice's attachments (Flick, Marmin: immediately; Suntech: within 5 min) | `Submitted-XML-file <name>.xml` and `Submitted-PDF-file <name>.pdf`; *Document Xml* / *Document PDF* fields filled |
+| 3.3 | E-Invoice Submission Log | Invoice → *Connections* → *E-Invoice Submission Log* | One log for this invoice, with its document ID, statuses and Submit Response |
+| 3.4 | Attachments | Look at the invoice's attachments (Flick, Marmin: immediately; Suntech: within 5 min) | `Submitted-XML-file <name>.xml` and `Submitted-PDF-file <name>.pdf`; *E-Invoice XML* / *E-Invoice PDF* filled on the invoice's E-Invoice Submission Log |
 | 3.5 | Get Document Status | On the invoice: *Get Document Status* | *Document Status* dialog with HTTP 200, Document ID, Status; indicator green when reported |
 | 3.6 | Status sync by scheduler | Submit an invoice; do not press any button; wait 6 minutes; reload | Reporting Status moved from pending to reported; XML/PDF attached (Suntech) |
 | 3.7 | Status by webhook | With webhooks configured, submit an invoice and watch *E-Invoice Webhook Log* | A log row with the invoice's Document ID arrives within a minute; Reporting Status updates without waiting for the scheduler |
@@ -77,7 +77,7 @@ Test data used below (adjust to what your ASP sandbox accepts):
 | 3.17 | Line discount | 10% *Discount %* on an item row | Accepted; the line goes out at the discounted rate; totals in the ASP portal equal ERPNext's grand total |
 | 3.17b | Invoice-level discount | *Additional Discount* 10% on the invoice | Suntech, Flick: accepted, totals match ERPNext. Marmin: known gap, the discount is not transmitted; record as N/A until fixed |
 | 3.18 | Multiple tax rows | Add a non-VAT charge row (e.g. shipping, Actual) | Accepted; VAT amount equals ERPNext's VAT, not the sum of all charges |
-| 3.19 | Resend after failure | Force a failure (2.1), fix the address, *UAE E-Invoice → Send Invoice* | Success; status fields update; a new success log row |
+| 3.19 | Resend after failure | Force a failure (2.1), fix the address, *UAE E-Invoice → Send Invoice* | Success; status fields update; the same E-Invoice Submission Log now shows the successful Submit Response |
 | 3.20 | Cancel is blocked | Cancel a reported (or pending / Success) invoice | Refused: "This invoice has already been sent for UAE e-invoicing … cannot be cancelled. Create a Credit Note (Return) against it instead." Amend is blocked the same way |
 | 3.21 | Cancel allowed when never sent | Cancel an invoice whose Reporting Status is failed or rejected, or that was never submitted | Cancels normally; dashboard *Cancelled* count +1 |
 
@@ -133,7 +133,7 @@ Test data used below (adjust to what your ASP sandbox accepts):
 | 8.1 | ASP unreachable | Set *Base URL Override* to `https://10.255.255.1` (non-routable), submit an invoice | Submit completes in ERPNext after the timeout; "E-Invoice processing failed: …"; status *Not Submitted*; Error Log entry *E-Invoice Submit Error*. Clear the override |
 | 8.2 | Wrong credentials mid-flight | Break the secret, submit | ASP 401 in *E-Invoice Response*; status *Not Submitted*; *Send Invoice* available after fixing |
 | 8.3 | Disabled row | Untick *Enabled* on the settings row, submit | Blocked: "No enabled E-Invoice Settings found…" |
-| 8.4 | Provider switch | Change Company to another ASP that has its own enabled settings row; submit | Goes to the new ASP (check *Submit Response* for its format); old invoices keep their statuses |
+| 8.4 | Provider switch | Change Company to another ASP that has its own enabled settings row; submit | Goes to the new ASP (check the *Submit Response* on its E-Invoice Submission Log for its format); old invoices keep their statuses |
 | 8.5 | Unsupported button | On an ASP without PDF download (if any), *Get Document → PDF* | "PDF download is not supported by …", no traceback |
 | 8.6 | Webhook with bad signature (Marmin, Suntech) | POST a dummy body to the listener URL with no signature header (e.g. from a REST client) | 401 "signature verification failed"; Error Log *… Webhook Signature Mismatch* / *Suntech Webhook Auth Failed*; no invoice changed |
 | 8.7 | Scheduler catch-up | Disable webhooks temporarily (remove the portal entry); submit; wait 6 minutes | Status still reaches *reported* via the scheduler |
@@ -159,12 +159,12 @@ Run this after a developer has added `countries/<cc>/providers/<asp>/adapter.py`
 
 ## 10. Testing a newly added country
 
-Run this after a developer has added `countries/<cc>/profile.py`, its `fixtures/custom_field.json`, the `einvoice_countries` line and an `einvoice_providers` block (see the [Developer Guide](DEVELOPER_GUIDE.md) section 11 and the [Country Guide](COUNTRIES.md)). Use a fresh Company whose Country is the new country; keep a UAE Company on the same site for the regression rows.
+Run this after a developer has added `countries/<cc>/profile.py`, its `custom_fields.py` and `fixtures/custom_field.json`, the `einvoice_countries` line and an `einvoice_providers` block (see the [Developer Guide](DEVELOPER_GUIDE.md) section 11 and the [Country Guide](COUNTRIES.md)). Use a fresh Company whose Country is the new country; keep a UAE Company on the same site for the regression rows.
 
 | # | Test | Steps | Expected |
 | --- | --- | --- | --- |
 | 10.1 | Profile resolves | Create the Company with the new Country, save; open E-Invoice Settings → New and pick the Company | Saves. The Provider dropdown lists the country's providers |
-| 10.2 | Country fields installed | `bench --site <site> migrate`, then open Address, Customer, Supplier, Sales Invoice | The country's own fields appear (e.g. *Governorate* on Address for Oman, *Buyer Reference* on Sales Invoice for Belgium); UAE-only fields (*Emirate*, FZ Beneficiary ID, RCM codes) are **not** added for that country |
+| 10.2 | Country fields installed | `bench --site <site> migrate`, then open Address, Customer, Supplier, Sales Invoice | The country's own fields appear (e.g. *Governorate* on Address and the *Oman ...* codes on Sales Invoice for Oman); UAE-only fields (*Emirate*, FZ Beneficiary ID, RCM codes) are **not** added for that country |
 | 10.3 | Labels | E-Invoice Settings → pick the Company | The Provider field takes the country's label (*Accredited Service Provider*, *Peppol Access Point*) |
 | 10.4 | Provider list per country | Company: pick a provider registered only for another country (e.g. a UAE ASP on a Belgian Company) → Save | Refused: "No adapter is registered for provider … for <country>" |
 | 10.5 | Provider accepted | Company: pick a provider registered under the new country's block → Save; Provider Settings → New → Save | Both save |

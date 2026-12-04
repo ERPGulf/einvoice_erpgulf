@@ -45,7 +45,7 @@ class BeProfile(EN16931Profile):
 		import frappe
 		from frappe import _
 
-		if not (doc.get("po_no") or doc.get("custom_buyer_reference")):
+		if not (doc.get("po_no") or doc.get("e_inv_buyer_reference")):
 			frappe.throw(
 				_("Belgian e-invoices need a Buyer Reference or a Purchase Order number (Customer's PO No) on {0}.").format(
 					doc.name

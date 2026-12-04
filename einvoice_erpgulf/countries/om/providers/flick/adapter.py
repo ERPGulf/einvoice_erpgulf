@@ -21,6 +21,7 @@ from einvoice_erpgulf.countries.om.providers.flick.invoice_json import (
     country_code,
     format_peppol_id,
 )
+from einvoice_erpgulf.core.submission_log import get_submit_response
 
 TIMEOUT = 60
 SUBMIT_TIMEOUT = 120
@@ -151,8 +152,8 @@ class FlickAdapter(BaseAdapter):
         address = frappe.get_doc("Address", address_name)
 
         identifiers = []
-        if company_doc.get("custom_trade_license_number"):
-            identifiers.append({"scheme_id": "OM:TL", "value": company_doc.custom_trade_license_number})
+        if company_doc.get("e_inv_trade_license_number"):
+            identifiers.append({"scheme_id": "OM:TL", "value": company_doc.e_inv_trade_license_number})
         if company_doc.tax_id:
             identifiers.append({"scheme_id": "OM:VAT", "value": company_doc.tax_id})
 
@@ -285,12 +286,13 @@ class FlickAdapter(BaseAdapter):
 
     def _document_id(self, doc):
         data = {}
-        if doc.get("custom_submit_response"):
+        submit_response = get_submit_response(doc)
+        if submit_response:
             try:
-                data = json.loads(doc.custom_submit_response).get("data") or {}
+                data = json.loads(submit_response).get("data") or {}
             except (ValueError, AttributeError):
                 data = {}
-        document_id = data.get("document_id") or data.get("id") or doc.get("custom_document_id")
+        document_id = data.get("document_id") or data.get("id") or doc.get("e_inv_document_id")
         if not document_id:
             frappe.throw(_("Document ID not found. Submit the invoice to Flick first."))
         return document_id
@@ -453,7 +455,7 @@ def flick_om_webhook_listener():
 
         if document_id:
             for doctype in ("Sales Invoice", "Purchase Invoice"):
-                name = frappe.db.get_value(doctype, {"custom_document_id": document_id}, "name")
+                name = frappe.db.get_value(doctype, {"e_inv_document_id": document_id}, "name")
                 if name:
                     frappe.enqueue(
                         "einvoice_erpgulf.core.status_sync.refresh_invoice_status",

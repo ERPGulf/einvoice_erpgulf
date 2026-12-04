@@ -19,6 +19,7 @@ from einvoice_erpgulf.countries.ae.profile import (
     emirate_code as _marmin_uae_emirate_code,
     vat_category_code as _marmin_vat_category_code,
 )
+from einvoice_erpgulf.core.submission_log import get_submit_response
 from frappe.rate_limiter import rate_limit
 
 def _marmin_sales_invoice_type_code(doc):
@@ -26,9 +27,9 @@ def _marmin_sales_invoice_type_code(doc):
     get_invoice_type_code uses: "381" for a return, "480" """
     if doc.is_return == 1:
         return "381"
-    if doc.is_return == 1 and doc.custom_vat_category == "O - Not subject to VAT":
+    if doc.is_return == 1 and doc.e_inv_vat_category == "O - Not subject to VAT":
         return "81"
-    if doc.custom_vat_category == "O - Not subject to VAT":
+    if doc.e_inv_vat_category == "O - Not subject to VAT":
         return "480"
     return "380"
 
@@ -67,7 +68,7 @@ def _marmin_sales_payment_means(doc):
             continue
 
         mop = frappe.get_doc("Mode of Payment", pay_row.mode_of_payment)
-        pm_code = mop.get("custom_payment_means_codes") or ""
+        pm_code = mop.get("e_inv_payment_means") or ""
         payment_code = ""
         payment_option = ""
         if pm_code and " - " in pm_code:
@@ -257,10 +258,11 @@ class MarminAdapter(BaseAdapter):
 
     def get_document_status(self, doctype, doc):
         """GET /api/sales-invoices/{id}/peppol-status-logs """
-        if not doc.custom_submit_response:
-            frappe.throw(_("Submit response not found in Invoice"))
+        submit_response = get_submit_response(doc)
+        if not submit_response:
+            frappe.throw(_("Submit response not found in the invoice's E-Invoice Submission Log"))
 
-        response_data = json.loads(doc.custom_submit_response)
+        response_data = json.loads(submit_response)
         document_id = response_data.get("id") or response_data.get("data", {}).get("id")
         if not document_id:
             frappe.throw(_("Marmin invoice id not found in submit response"))
@@ -318,10 +320,11 @@ class MarminAdapter(BaseAdapter):
 
     def get_document_xml(self, doctype, doc):
         """GET /api/sales-invoices/{id}/xml - confirmed docs page """
-        if not doc.custom_submit_response:
-            frappe.throw(_("Submit response not found in Invoice"))
+        submit_response = get_submit_response(doc)
+        if not submit_response:
+            frappe.throw(_("Submit response not found in the invoice's E-Invoice Submission Log"))
 
-        response_data = json.loads(doc.custom_submit_response)
+        response_data = json.loads(submit_response)
         document_id = response_data.get("id") or response_data.get("data", {}).get("id")
         if not document_id:
             frappe.throw(_("Marmin invoice id not found in submit response"))
@@ -339,10 +342,11 @@ class MarminAdapter(BaseAdapter):
 
     def get_document_pdf(self, doctype, doc):
         """GET /api/sales-invoices/{id}/download-pdf """
-        if not doc.custom_submit_response:
-            frappe.throw(_("Submit response not found in Invoice"))
+        submit_response = get_submit_response(doc)
+        if not submit_response:
+            frappe.throw(_("Submit response not found in the invoice's E-Invoice Submission Log"))
 
-        response_data = json.loads(doc.custom_submit_response)
+        response_data = json.loads(submit_response)
         document_id = response_data.get("id") or response_data.get("data", {}).get("id")
         if not document_id:
             frappe.throw(_("Marmin invoice id not found in submit response"))
@@ -431,9 +435,9 @@ class MarminAdapter(BaseAdapter):
 
     def _build_invoice_payload(self, doc):
         """Maps a Sales Invoice to Marmin's flat JSON shape"""
-        default_vat_category = doc.custom_vat_category
+        default_vat_category = doc.e_inv_vat_category
         default_vat_rate = doc.taxes[0].rate if doc.taxes else 0
-        default_exemption_label = doc.custom_vat_exemption_reason_code
+        default_exemption_label = doc.e_inv_vat_exemption_reason
 
         return {
             "profile_execution_id": MARMIN_PROFILE_EXECUTION_ID_STANDARD,
@@ -484,9 +488,9 @@ class MarminAdapter(BaseAdapter):
 
     def _build_credit_note_payload(self, doc):
         """Maps a return Sales Invoice to Marmin's credit note """
-        default_vat_category = doc.custom_vat_category
+        default_vat_category = doc.e_inv_vat_category
         default_vat_rate = doc.taxes[0].rate if doc.taxes else 0
-        default_exemption_label = doc.custom_vat_exemption_reason_code
+        default_exemption_label = doc.e_inv_vat_exemption_reason
 
         payload = {
             "profile_execution_id": MARMIN_PROFILE_EXECUTION_ID_STANDARD,
@@ -517,16 +521,16 @@ class MarminAdapter(BaseAdapter):
                 )
             )
         original_invoice = frappe.get_doc("Sales Invoice", doc.return_against)
-        if not original_invoice.custom_document_id:
+        if not original_invoice.e_inv_document_id:
             frappe.throw(
                 _(
-                    "Original invoice {0} has no Document ID (custom_document_id) yet - "
+                    "Original invoice {0} has no Document ID (e_inv_document_id) yet - "
                     "it needs to have been successfully submitted to Marmin first, so "
                     "this credit note can reference its Marmin document id as "
                     "document_number."
                 ).format(original_invoice.name)
             )
-        payload["document_number"] = original_invoice.custom_document_id
+        payload["document_number"] = original_invoice.e_inv_document_id
         payload["billing_reference"] = [
             {
                 "id": original_invoice.name,
@@ -534,7 +538,7 @@ class MarminAdapter(BaseAdapter):
             }
         ]
 
-        raw_reason = doc.custom_credit_note_reason_code
+        raw_reason = doc.e_inv_credit_note_reason
         if raw_reason:
             code, _sep, _reason = raw_reason.partition("-")
             payload["discrepancy_response"] = code.strip()
@@ -575,9 +579,9 @@ class MarminAdapter(BaseAdapter):
         curl + full example JSON pasted from their purchase-invoices docs
         page. Reuses the same building blocks the Sales Invoice/credit note
         payloads already use """
-        default_vat_category = doc.custom_vat_category
+        default_vat_category = doc.e_inv_vat_category
         default_vat_rate = doc.taxes[0].rate if doc.taxes else 0
-        default_exemption_label = doc.custom_vat_exemption_reason_code
+        default_exemption_label = doc.e_inv_vat_exemption_reason
 
         supplier_doc = frappe.get_doc("Supplier", doc.supplier)
         company_doc = frappe.get_doc("Company", doc.company)
@@ -651,16 +655,16 @@ class MarminAdapter(BaseAdapter):
                 )
             )
 
-        raw_reason = (doc.get("custom_credit_note_reason_code") or "").strip()
+        raw_reason = (doc.get("e_inv_credit_note_reason") or "").strip()
         if not raw_reason:
             frappe.throw(
                 _("Please select a Credit Note Reason Code on this debit note before submitting.")
             )
         reason_code, _sep, reason_text = raw_reason.partition("-")
 
-        default_vat_category = doc.custom_vat_category
+        default_vat_category = doc.e_inv_vat_category
         default_vat_rate = doc.taxes[0].rate if doc.taxes else 0
-        default_exemption_label = doc.custom_vat_exemption_reason_code
+        default_exemption_label = doc.e_inv_vat_exemption_reason
 
         supplier_doc = frappe.get_doc("Supplier", doc.supplier)
         company_doc = frappe.get_doc("Company", doc.company)
@@ -725,7 +729,7 @@ class MarminAdapter(BaseAdapter):
                 ).format(doc.supplier)
             )
 
-        endpoint_id = supplier_doc.custom_peppol_id
+        endpoint_id = supplier_doc.e_inv_peppol_id
         if not endpoint_id:
             frappe.throw(
                 _(
@@ -762,9 +766,9 @@ class MarminAdapter(BaseAdapter):
             }
 
         
-        registration_type = supplier_doc.custom_legal_registration_identifier_type
+        registration_type = supplier_doc.e_inv_legal_registration_identifier_type
         if registration_type == "Commercial/Trade license":
-            if not supplier_doc.custom_trade_license_number:
+            if not supplier_doc.e_inv_trade_license_number:
                 frappe.throw(
                     _(
                         "Supplier {0}'s Legal Registration Identifier Type is "
@@ -772,7 +776,7 @@ class MarminAdapter(BaseAdapter):
                         "empty - Marmin requires both together."
                     ).format(doc.supplier)
                 )
-            if not supplier_doc.custom_legal_registration_authority:
+            if not supplier_doc.e_inv_legal_registration_authority:
                 frappe.throw(
                     _(
                         "Supplier {0}'s Legal Registration Identifier Type is "
@@ -783,27 +787,27 @@ class MarminAdapter(BaseAdapter):
                     ).format(doc.supplier)
                 )
             party["scheme_agency_id"] = "TL"
-            party["company_id"] = supplier_doc.custom_trade_license_number
-            party["authority_name"] = supplier_doc.custom_legal_registration_authority
+            party["company_id"] = supplier_doc.e_inv_trade_license_number
+            party["authority_name"] = supplier_doc.e_inv_legal_registration_authority
         elif registration_type:
             
             pass
 
         # The supplier's own Marmin Business Profile ID - only if this
         # supplier is also on Marmin (Supplier > Marmin Profile ID).
-        if supplier_doc.get("custom_marmin_profile_id"):
-            party["profile_id"] = supplier_doc.custom_marmin_profile_id
+        if supplier_doc.get("e_inv_marmin_profile_id"):
+            party["profile_id"] = supplier_doc.e_inv_marmin_profile_id
 
         return party
 
     def _build_purchase_payment_means(self, doc):
         """Purchase Invoice has no Payments child table the way Sales
         Invoice does (that's a POS-only table) - purchase_json.py's own
-        PEPPOL builder reads a single flat custom_payment_means_codes field
+        PEPPOL builder reads a single flat e_inv_payment_means field
         straight off the Purchase Invoice doc instead, so this mirrors that
         same source rather than trying to reuse _build_payment_means's
         Payments-table walk, which doesn't apply here."""
-        raw_value = (doc.get("custom_payment_means_codes") or "").strip()
+        raw_value = (doc.get("e_inv_payment_means") or "").strip()
         payment_code, _sep, _name = raw_value.partition(" - ")
         payment_code = payment_code.strip() or MARMIN_DEFAULT_PAYMENT_MEANS_CODE
 
@@ -1002,7 +1006,7 @@ class MarminAdapter(BaseAdapter):
                 ).format(doc.customer)
             )
 
-        endpoint_id = customer_doc.custom_peppol_id
+        endpoint_id = customer_doc.e_inv_peppol_id
         if not endpoint_id:
             frappe.throw(
                 _(
@@ -1043,7 +1047,7 @@ class MarminAdapter(BaseAdapter):
         self, item, default_vat_category, default_vat_rate, default_exemption_label
     ):
         """One document_lines entry. classified_tax_category reuses the same
-        custom_vat_category labels (and per-item Item Tax Template override)
+        vat_category labels (and per-item Item Tax Template override)
         that the Flick/PEPPOL builder in json_einvoice.py already uses via
         _marmin_vat_category_code() """
         vat_category = default_vat_category
@@ -1052,9 +1056,9 @@ class MarminAdapter(BaseAdapter):
 
         if item.item_tax_template:
             item_tax_template = frappe.get_doc("Item Tax Template", item.item_tax_template)
-            vat_category = item_tax_template.custom_vat_category or default_vat_category
+            vat_category = item_tax_template.e_inv_vat_category or default_vat_category
             exemption_label = (
-                item_tax_template.custom_vat_exemption_reason_code or default_exemption_label
+                item_tax_template.e_inv_vat_exemption_reason or default_exemption_label
             )
             if item_tax_template.taxes:
                 tax_rate = item_tax_template.taxes[0].tax_rate
@@ -1231,10 +1235,10 @@ def marmin_webhook_listener():
 
     
     sales_invoice_row = frappe.db.get_value(
-        "Sales Invoice", {"custom_document_id": resource_id}, ["name", "is_return"], as_dict=True
+        "Sales Invoice", {"e_inv_document_id": resource_id}, ["name", "is_return"], as_dict=True
     )
     purchase_invoice_row = frappe.db.get_value(
-        "Purchase Invoice", {"custom_document_id": resource_id}, ["name", "is_return"], as_dict=True
+        "Purchase Invoice", {"e_inv_document_id": resource_id}, ["name", "is_return"], as_dict=True
     )
     purchase_invoice_name = purchase_invoice_row.name if purchase_invoice_row else None
 
@@ -1279,7 +1283,7 @@ def marmin_webhook_listener():
             frappe.db.set_value(
                 "Sales Invoice",
                 sales_invoice_row.name,
-                "custom_reporting_status",
+                "e_inv_reporting_status",
                 reporting_status,
             )
 
@@ -1287,7 +1291,7 @@ def marmin_webhook_listener():
             frappe.db.set_value(
                 "Purchase Invoice",
                 purchase_invoice_name,
-                "custom_reporting_status",
+                "e_inv_reporting_status",
                 reporting_status,
             )
 

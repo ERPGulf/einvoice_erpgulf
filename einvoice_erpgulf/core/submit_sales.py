@@ -7,7 +7,7 @@ from einvoice_erpgulf.core.provider_settings import get_active_provider_settings
 from einvoice_erpgulf.core.registry import get_adapter
 from einvoice_erpgulf.core.attach import attach_document_xml as get_document_xml
 from einvoice_erpgulf.core.attach import attach_document_pdf as get_document_pdf
-from einvoice_erpgulf.core.validation import success_log
+from einvoice_erpgulf.core.submission_log import update_log
 from einvoice_erpgulf.core.permissions import load_invoice
 
 def send_invoice_to_provider(doc, method=None):
@@ -72,7 +72,11 @@ def generate_and_send_einvoice(doc, method=None):
         exchange_status = parsed.get("exchange_status")
         invoice_status = "Success" if parsed.get("success") else "Not Submitted"
 
-        doc.db_set("custom_submit_response", response_text)
+        update_log(
+            doc.doctype, doc.name,
+            submit_response=response_text,
+            participant_id=settings.participant_id,
+        )
         if status_code in (200, 201) and getattr(
             adapter, "AUTO_FETCH_DOCUMENTS_ON_SUBMIT", True
         ):
@@ -101,26 +105,22 @@ def generate_and_send_einvoice(doc, method=None):
                             )
                         elif retry_delay_seconds:
                             time.sleep(retry_delay_seconds)
-        doc.db_set("custom_einvoice_status", invoice_status)
+        doc.db_set("e_inv_status", invoice_status)
        
         if not reporting_status and invoice_status == "Success":
             reporting_status = "pending"
         if reporting_status:
-            doc.db_set("custom_reporting_status", reporting_status)
+            doc.db_set("e_inv_reporting_status", reporting_status)
         if document_id:
-            doc.db_set("custom_document_id", document_id)
+            doc.db_set("e_inv_document_id", document_id)
+        update_log(
+            doc.doctype, doc.name,
+            document_id=document_id,
+            reporting_status=reporting_status,
+            exchange_status=exchange_status,
+            status=invoice_status,
+        )
         frappe.db.commit()
-        if status_code in (200, 201):
-            success_log(
-                title="E-Invoice Submitted Successfully",
-                document_id=document_id,
-                participant_id=settings.participant_id,
-                invoice_number=doc.name,
-                reporting_status=reporting_status,
-                exchange_status=exchange_status,
-                status=invoice_status,
-                submit_response=response_text,
-            )
 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "E-Invoice Submit Error")
@@ -153,7 +153,7 @@ def bulk_send_invoices(invoices: list | str):
             doc = load_invoice("Sales Invoice", invoice, "submit")
             einvoice_enabled = is_einvoice_enabled(doc.company)
 
-            status = doc.custom_einvoice_status
+            status = doc.e_inv_status
 
             if status == "Success":
                 skipped.append(invoice)

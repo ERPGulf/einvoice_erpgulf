@@ -9,7 +9,7 @@ def custom_validate_returned_items(doc):
     if (
         doc.doctype == "Sales Invoice"
         and doc.is_return
-        and doc.get("custom_skip_validation_for_credit_note")
+        and doc.get("e_inv_skip_credit_note_validation")
     ):
         return
 

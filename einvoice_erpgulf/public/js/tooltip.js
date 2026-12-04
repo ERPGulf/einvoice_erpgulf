@@ -1,23 +1,23 @@
 frappe.ui.form.on('Sales Invoice', {
     refresh(frm) {
         const fieldDescriptions = {
-            'custom_vat_category': {
+            'e_inv_vat_category': {
                 text: 'Defines the VAT treatment for the supply. Select the category that matches the nature of the goods or service being invoiced.',
                 url: 'https://docs.claudion.com/Claudion-Docs/Field%20Reference'
             },
-            'custom_frequency_billing_code_list': {
+            'e_inv_billing_frequency': {
                 text: 'Sets the billing cycle for recurring or continuous supply invoices. If none of the standard codes apply, select OTH and fill in the Invoice Note field. When OTH is selected, the Invoice Note field is mandatory.',
                 url: 'https://docs.claudion.com/Claudion-Docs/Field%20Reference'
             },
-            'custom_invoice_note': {
+            'e_inv_note': {
                 text: 'Free-text field for extra information on the invoice. Optional in most cases, but required when Frequency Billing Code is OTH.',
                 url: 'https://docs.claudion.com/Claudion-Docs/Field%20Reference'
             },
-            'custom_invoice_transaction_type_code': {
+            'e_inv_transaction_type': {
                 text: "A flag-based code where each position activates a special transaction type. Set a position to '1' to enable it; leave as 'X' if not applicable. Multiple flags can be combined.",
                 url: 'https://docs.claudion.com/Claudion-Docs/Field%20Reference'
             },
-            'custom_credit_note_reason_code': {
+            'e_inv_credit_note_reason': {
                 text: 'Specifies the reason for issuing the credit note. Select the appropriate code that reflects the purpose of the credit note (e.g., cancellation, discount, return of goods).',
                 url: 'https://docs.claudion.com/Claudion-Docs/Field%20Reference'
             }

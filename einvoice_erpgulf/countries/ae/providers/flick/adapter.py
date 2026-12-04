@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils import now_datetime
 from einvoice_erpgulf.core.base import BaseAdapter
 from einvoice_erpgulf.countries.ae.providers.flick import purchase_json, sales_json
+from einvoice_erpgulf.core.submission_log import get_submit_response
 from frappe.rate_limiter import rate_limit
 
 def to_flick_sandbox_schema(doc_json):
@@ -395,12 +396,13 @@ class FlickAdapter(BaseAdapter):
         if not participant_id:
             frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
 
-        if not doc.custom_submit_response:
-            frappe.throw(_("Submit response not found in Invoice"))
+        submit_response = get_submit_response(doc)
+        if not submit_response:
+            frappe.throw(_("Submit response not found in the invoice's E-Invoice Submission Log"))
 
-        response_data = json.loads(doc.custom_submit_response)
+        response_data = json.loads(submit_response)
         submit_data = response_data.get("data", {})
-        document_id = submit_data.get("document_id") or submit_data.get("id") or doc.get("custom_document_id")
+        document_id = submit_data.get("document_id") or submit_data.get("id") or doc.get("e_inv_document_id")
         document_identifier = submit_data.get("document_identifier") or doc.name
         if not document_id:
             frappe.throw(_("Document ID not found in submit response"))
@@ -449,9 +451,10 @@ class FlickAdapter(BaseAdapter):
             frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
 
         data = {}
-        if doc.custom_submit_response:
-            data = json.loads(doc.custom_submit_response).get("data", {}) or {}
-        document_id = data.get("document_id") or data.get("id") or doc.get("custom_document_id")
+        submit_response = get_submit_response(doc)
+        if submit_response:
+            data = json.loads(submit_response).get("data", {}) or {}
+        document_id = data.get("document_id") or data.get("id") or doc.get("e_inv_document_id")
         if not document_id:
             frappe.throw(_("Document ID not found in submit response"))
 
@@ -471,9 +474,10 @@ class FlickAdapter(BaseAdapter):
             frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
 
         data = {}
-        if doc.custom_submit_response:
-            data = json.loads(doc.custom_submit_response).get("data", {}) or {}
-        document_id = data.get("document_id") or data.get("id") or doc.get("custom_document_id")
+        submit_response = get_submit_response(doc)
+        if submit_response:
+            data = json.loads(submit_response).get("data", {}) or {}
+        document_id = data.get("document_id") or data.get("id") or doc.get("e_inv_document_id")
         if not document_id:
             frappe.throw(_("Document ID not found in submit response"))
 
@@ -722,7 +726,7 @@ def flick_webhook_listener():
 
         if document_id:
             for doctype in ("Sales Invoice", "Purchase Invoice"):
-                name = frappe.db.get_value(doctype, {"custom_document_id": document_id}, "name")
+                name = frappe.db.get_value(doctype, {"e_inv_document_id": document_id}, "name")
                 if name:
                     frappe.enqueue(
                         "einvoice_erpgulf.core.status_sync.refresh_invoice_status",
