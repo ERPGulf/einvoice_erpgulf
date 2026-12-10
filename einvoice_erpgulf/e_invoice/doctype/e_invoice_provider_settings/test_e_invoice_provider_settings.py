@@ -13,9 +13,9 @@ IGNORE_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 
 
 
-class IntegrationTestEInvoiceSettings(IntegrationTestCase):
+class IntegrationTestEInvoiceProviderSettings(IntegrationTestCase):
 	"""
-	Integration tests for EInvoiceSettings.
+	Integration tests for EInvoiceProviderSettings.
 	Use this class for testing interactions between multiple components.
 	"""
 

@@ -10,24 +10,24 @@ Terms used throughout: **ASP** is the provider that carries your invoice to the 
 
 ### 1.1 Company
 
-All e-invoicing configuration lives in **E-Invoice Settings** (next section); the *E-Invoice Settings* button on the Company form opens the company's rows. On Company itself only the company's own data is needed:
+Open **Company** → your company → tab *UAE E-invoicing* (or scroll to the custom fields).
 
 | Field | Set it to |
 | --- | --- |
+| E-Invoice Enabled | Tick. Until this is ticked the app does nothing for this company. |
+| Accredited Service Providers | Your ASP. The dropdown lists every FTA-accredited ASP, but Company only saves with one that has an adapter in the app; the others are refused with a message naming the supported ones. |
+| Allow credit-note without original invoice in the system | Tick only if you issue credit notes against invoices that were never in ERPNext (migration cases). |
 | Tax ID | Your 15-digit TRN. The Peppol ID (first 10 digits) is derived from it. |
-| Legal Registration Identifier Type / Authority / Number | The company's trade licence (or other registration), sent as the seller's legal registration. |
 | Address | The company's default address must have *Country* and, for the UAE, *Emirate* filled. |
 
-### 1.2 E-Invoice Settings
+### 1.2 E-Invoice Provider Settings
 
-**E-Invoice Settings → New**. One row per company, provider and environment (Sandbox / Production). The row with **Use for Submission** ticked is the one invoices are sent through; untick it on every row to switch e-invoicing off for the company.
+**E-Invoice Provider Settings → New**. One row per company and provider; only one row per company may be *Enabled*.
 
 | Field | Notes |
 | --- | --- |
-| Company, Provider | Your ASP. The dropdown lists every FTA-accredited ASP, but a row only saves with one that has an adapter in the app; the others are refused with a message naming the supported ones. |
-| Enabled | Tick when the credentials on the row are valid. Needed for the buttons below and for Use for Submission. |
-| Use for Submission | Tick on the one row invoices should go through. Ticking it here unticks it on the company's other rows. Until a row has it, the app does nothing for this company. |
-| Allow Credit Note without Original Invoice in the System | Tick only if you issue credit notes against invoices that were never in ERPNext (migration cases). |
+| Company, Provider | Provider must be exactly the name chosen on Company. |
+| Enabled | Tick. Submissions use the enabled row for the company. |
 | Auth Type | As your ASP's onboarding notes say (`oauth2` for the three current ASPs). |
 | Client ID / Client Secret | From the ASP's portal. Copy without trailing spaces; a trailing space produces a 401 with an empty body. |
 | Participant ID | Your Peppol ID as registered with the ASP (`0235:` + 10-digit TIN, or the TIN alone). |
@@ -92,7 +92,7 @@ Hover the small info icon next to each field for a one-line explanation; clickin
 
 ### 2.2 What happens on Submit
 
-1. Before submit, the app looks for the company's E-Invoice Settings row with *Use for Submission* ticked. Without one the invoice submits normally and nothing is sent. With one, the provider and the country rules are checked; submit is blocked with a message naming what is missing.
+1. Before submit, the app checks that the Company has *E-Invoice Enabled*, a provider selected, and an enabled Provider Settings row. Otherwise submit is blocked with a message naming what is missing.
 2. On submit, the invoice is sent to the ASP. A dialog **E-Invoice Response** shows the HTTP status and the ASP's reply. Close it; the invoice is submitted either way.
 3. The invoice now shows, in the *UAE E-Invoicing* section:
    - **E-Invoice Status**: *Success* (ASP accepted) or *Not Submitted* (ASP rejected or unreachable).
@@ -121,7 +121,7 @@ An invoice that has been sent for e-invoicing (ASP status *Success*, or Reportin
 
 Create the return from the original Sales Invoice (*Create → Return / Credit Note*) so *Return Against* is filled, choose a *Credit Note Reason Code*, and submit. It is sent as a credit note (type 381) referencing the original.
 
-For a credit note against an invoice that is not in ERPNext: tick *Allow Credit Note without Original Invoice in the System* on the company's E-Invoice Settings row, create a new Sales Invoice with *Is Return* ticked, fill *Return Against For UAE E-invoice* with the original invoice number, tick *Skip Validation for Credit Note*, and submit.
+For a credit note against an invoice that is not in ERPNext: tick *Allow credit-note without original invoice in the system* on Company, create a new Sales Invoice with *Is Return* ticked, fill *Return Against For UAE E-invoice* with the original invoice number, tick *Skip Validation for Credit Note*, and submit.
 
 ### 2.6 Sending many invoices at once
 
@@ -174,9 +174,9 @@ For support, send the invoice name, its *Submit Response* or *Document Status Re
 
 | Message | Cause | Fix |
 | --- | --- | --- |
-| Select a Provider on E-Invoice Settings {row} before submitting e-invoices | The row used for submission has no provider | E-Invoice Settings → Provider |
+| Select an E-Invoice Provider on {company} before submitting e-invoices | Company has e-invoicing enabled but no provider | Company → Accredited Service Providers |
 | No adapter is registered for provider '…' | A provider name without an integration was chosen | Choose Flick, Marmin or Suntech, or ask ERPGulf about the provider you need |
-| E-invoicing is not set up for {company} | A button or job needed the company's settings, but no row is Enabled with Use for Submission | E-Invoice Settings → enable a row, tick Use for Submission |
+| No enabled E-Invoice Provider Settings found for {provider} under {company} | No settings row, or it is not Enabled, or Provider differs from Company | Create / enable the row; provider names must match exactly |
 | 401 with an empty body on Verify Token | Credentials wrong or with trailing spaces | Re-paste Client ID and secret |
 | Address {0} has no recognised Country / needs a recognised UAE emirate | Party or company address incomplete | Fill Country and Emirate on the Address |
 | Invalid VAT Category: … | VAT Category left blank or an unexpected value | Pick one of S, Z, E, AE, O, N |

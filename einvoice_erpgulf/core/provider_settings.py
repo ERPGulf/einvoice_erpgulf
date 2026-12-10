@@ -1,4 +1,4 @@
-"""Shared helper for reading E-Invoice Settings."""
+"""Shared helper for reading E-Invoice Provider Settings."""
 
 import json
 import frappe
@@ -11,41 +11,37 @@ _SENSITIVE_KEYS = {
 }
 
 
-def get_submission_settings_name(company):
-	"""Name of the company's E-Invoice Settings row used for submission, or None."""
-	if not company:
-		return None
-	return frappe.db.get_value(
-		"E-Invoice Settings",
-		{"company": company, "enabled": 1, "use_for_submission": 1},
+def get_active_provider_settings(company):
+	"""Return the E-Invoice Provider Settings company actually"""
+	provider = frappe.db.get_value("Company", company, "custom_einvoice_provider")
+	if not provider:
+		frappe.throw(
+			_(
+				"Select an E-Invoice Provider on {0} (E-Invoicing tab) "
+				"before submitting e-invoices."
+			).format(company)
+		)
+
+	name = frappe.db.get_value(
+		"E-Invoice Provider Settings",
+		{"company": company, "provider": provider, "enabled": 1},
 		"name",
 	)
-
-
-def is_einvoice_enabled(company):
-	"""E-invoicing is on for a company when one of its E-Invoice Settings rows
-	is enabled and ticked Use for Submission."""
-	return bool(get_submission_settings_name(company))
-
-
-def get_active_provider_settings(company):
-	"""Return the E-Invoice Settings row the company submits through."""
-	name = get_submission_settings_name(company)
 	if not name:
 		frappe.throw(
 			_(
-				"E-invoicing is not set up for {0}. Open E-Invoice Settings, enable a row "
-				"for this company and tick Use for Submission."
-			).format(company),
-			title=_("E-Invoice Settings missing"),
+				"No enabled E-Invoice Provider Settings found for {0} under {1}. "
+				"Create one (or tick Enabled on the existing row) before submitting "
+				"e-invoices."
+			).format(provider, company)
 		)
-	return frappe.get_doc("E-Invoice Settings", name)
+	return frappe.get_doc("E-Invoice Provider Settings", name)
 
 
 def get_settings_for_action(company=None, provider_settings=None):
-	"""Resolve which E-Invoice Settings row a button"""
+	"""Resolve which E-Invoice Provider Settings row a button"""
 	if provider_settings:
-		return frappe.get_doc("E-Invoice Settings", provider_settings)
+		return frappe.get_doc("E-Invoice Provider Settings", provider_settings)
 	return get_active_provider_settings(company)
 
 
@@ -76,9 +72,3 @@ def save_last_response(settings, fieldname, data):
 		settings.db_set(fieldname, text)
 	except Exception:
 		frappe.log_error(frappe.get_traceback(), "E-Invoice Response Log Error")
-
-@frappe.whitelist()
-def allows_credit_note_without_original(company: str) -> bool:
-	"""Used by the Sales Invoice form to show the 'Return Against' fallback field."""
-	name = get_submission_settings_name(company)
-	return bool(name and frappe.db.get_value("E-Invoice Settings", name, "allow_credit_note_without_original"))

@@ -98,7 +98,7 @@ class FlickAdapter(BaseAdapter):
             api_key = settings.get_password("api_key")
             if not api_key:
                 frappe.throw(
-                    _("API Key is missing on E-Invoice Settings {0}.").format(settings.name)
+                    _("API Key is missing on E-Invoice Provider Settings {0}.").format(settings.name)
                 )
             headers["X-Flick-Auth-Key"] = api_key
 
@@ -107,7 +107,7 @@ class FlickAdapter(BaseAdapter):
 
         else:
             frappe.throw(
-                _("Unsupported Auth Type '{0}' on E-Invoice Settings {1}.").format(
+                _("Unsupported Auth Type '{0}' on E-Invoice Provider Settings {1}.").format(
                     settings.auth_type, settings.name
                 )
             )
@@ -127,7 +127,7 @@ class FlickAdapter(BaseAdapter):
             )
         if not base_url or not client_id or not client_secret:
             frappe.throw(
-                _("Please enter Base URL, Client ID and Client Secret on E-Invoice Settings.")
+                _("Please enter Base URL, Client ID and Client Secret on E-Invoice Provider Settings.")
             )
 
         url = f"{base_url}/v1/oauth/token"
@@ -158,7 +158,7 @@ class FlickAdapter(BaseAdapter):
     #     base_url = self.get_base_url()
 
     #     if not base_url:
-    #         frappe.throw(_("Please enter Base URL on E-Invoice Settings."))
+    #         frappe.throw(_("Please enter Base URL on E-Invoice Provider Settings."))
 
     #     try:
     #         headers = self.get_auth_headers()
@@ -187,11 +187,11 @@ class FlickAdapter(BaseAdapter):
         base_url = self.get_base_url()
 
         if not base_url:
-            frappe.throw(_("Please enter Base URL on E-Invoice Settings."))
+            frappe.throw(_("Please enter Base URL on E-Invoice Provider Settings."))
 
         if settings.auth_type == "api_key":
             if not settings.participant_id:
-                frappe.throw(_("Please enter Participant ID on E-Invoice Settings."))
+                frappe.throw(_("Please enter Participant ID on E-Invoice Provider Settings."))
             url = f"{base_url}/v1/participants/{settings.participant_id}"
         else:
             url = f"{base_url}/v1/auth/verify"
@@ -221,11 +221,11 @@ class FlickAdapter(BaseAdapter):
         base_url = self.get_base_url()
 
         if not base_url:
-            frappe.throw(_("Please enter Base URL on E-Invoice Settings."))
+            frappe.throw(_("Please enter Base URL on E-Invoice Provider Settings."))
 
         participant_id = settings.participant_id
         if not participant_id:
-            frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
+            frappe.throw(_("Participant ID is missing on E-Invoice Provider Settings"))
 
         headers = self.get_auth_headers()
         url = f"{base_url}/v1/participants/{participant_id}"
@@ -312,7 +312,7 @@ class FlickAdapter(BaseAdapter):
         settings = self.settings
         participant_id = settings.participant_id
         if not participant_id:
-            frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
+            frappe.throw(_("Participant ID is missing on E-Invoice Provider Settings"))
 
         builder = purchase_json if doctype == "Purchase Invoice" else sales_json
         json_data = builder.save_and_attach_invoice_json(doc.name)["json"]
@@ -393,7 +393,7 @@ class FlickAdapter(BaseAdapter):
         settings = self.settings
         participant_id = settings.participant_id
         if not participant_id:
-            frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
+            frappe.throw(_("Participant ID is missing on E-Invoice Provider Settings"))
 
         if not doc.custom_submit_response:
             frappe.throw(_("Submit response not found in Invoice"))
@@ -407,7 +407,7 @@ class FlickAdapter(BaseAdapter):
 
         base_url = self.get_base_url()
         if not base_url:
-            frappe.throw(_("Base URL is missing on E-Invoice Settings"))
+            frappe.throw(_("Base URL is missing on E-Invoice Provider Settings"))
 
         headers = self.get_auth_headers()
 
@@ -446,7 +446,7 @@ class FlickAdapter(BaseAdapter):
         settings = self.settings
         participant_id = settings.participant_id
         if not participant_id:
-            frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
+            frappe.throw(_("Participant ID is missing on E-Invoice Provider Settings"))
 
         data = {}
         if doc.custom_submit_response:
@@ -468,7 +468,7 @@ class FlickAdapter(BaseAdapter):
         settings = self.settings
         participant_id = settings.participant_id
         if not participant_id:
-            frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
+            frappe.throw(_("Participant ID is missing on E-Invoice Provider Settings"))
 
         data = {}
         if doc.custom_submit_response:
@@ -491,7 +491,7 @@ class FlickAdapter(BaseAdapter):
         """URL for flick_webhook_listener below - the one function in this
         file that genuinely can't be generic (it parses Flick's own webhook
         JSON shape directly), used both by register_webhook() here and by
-        e_invoice_settings.py's set_webhook_url() to fill in the
+        e_invoice_provider_settings.py's set_webhook_url() to fill in the
         Webhook URL field without that shared file needing to know Flick's
         URL itself."""
         return frappe.utils.get_url(

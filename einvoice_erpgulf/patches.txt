@@ -1,8 +1,6 @@
 [pre_model_sync]
 # Patches added in this section will be executed before doctypes are migrated
 # Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
-einvoice_erpgulf.patches.v4_0.rename_provider_settings_to_einvoice_settings
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
-einvoice_erpgulf.patches.v4_0.move_company_einvoice_settings

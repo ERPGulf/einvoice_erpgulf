@@ -1,9 +1,8 @@
-"""Controller for E-Invoice Settings.
-
-One doctype holds a company's whole e-invoicing setup. A company can have
-several rows (one per provider + environment); the row with Use for
-Submission ticked decides whether e-invoicing is on for the company and
-which provider sends its invoices.
+"""Controller for E-Invoice Provider Settings.
+Once you've confirmed they match, disable or delete the Server Script -
+having both a .py controller AND a Server Script doing the same
+before_save/validate work means it would run twice, which is exactly the
+kind of duplicate-side-effect bug this file is meant to avoid, not add.
 """
 
 import frappe
@@ -11,40 +10,15 @@ from frappe import _
 from frappe.model.document import Document
 
 
-class EInvoiceSettings(Document):
+class EInvoiceProviderSettings(Document):
 	def validate(self):
 		self.check_provider_registered()
 		self.check_duplicate()
 		self.check_auth_fields()
 		self.enforce_single_enabled_environment()
-		self.enforce_single_submission_row()
 		self.set_webhook_url()
 		self.check_certificate_private()
-
-	def enforce_single_submission_row(self):
-		"""Exactly one row per company is used to send invoices. Ticking Use for
-		Submission here unticks it on the company's other rows."""
-		if not self.enabled:
-			self.use_for_submission = 0
-		if not self.use_for_submission:
-			return
-
-		others = frappe.get_all(
-			"E-Invoice Settings",
-			filters={"company": self.company, "use_for_submission": 1, "name": ["!=", self.name or ""]},
-			pluck="name",
-		)
-		for name in others:
-			frappe.db.set_value("E-Invoice Settings", name, "use_for_submission", 0)
-
-		if others:
-			frappe.msgprint(
-				_("{0} is no longer used for submission; invoices of {1} now go through {2}.").format(
-					", ".join(others), self.company, self.name or self.provider
-				),
-				alert=True,
-			)
-
+		
 	def check_certificate_private(self):
 		"""A certificate attached as a public file can be downloaded by anyone."""
 		if not self.certificate:
@@ -75,7 +49,7 @@ class EInvoiceSettings(Document):
 			return
 
 		existing = frappe.db.exists(
-			"E-Invoice Settings",
+			"E-Invoice Provider Settings",
 			{
 				"company": self.company,
 				"provider": self.provider,
@@ -86,7 +60,7 @@ class EInvoiceSettings(Document):
 		if existing:
 			frappe.throw(
 				_(
-					"An E-Invoice Settings row already exists for {0} + {1} + {2} ({3})."
+					"An E-Invoice Provider Settings row already exists for {0} + {1} + {2} ({3})."
 				).format(self.company, self.provider, self.custom_environment, existing)
 			)
 
@@ -97,7 +71,7 @@ class EInvoiceSettings(Document):
 			return
 
 		others = frappe.get_all(
-			"E-Invoice Settings",
+			"E-Invoice Provider Settings",
 			filters={
 				"company": self.company,
 				"provider": self.provider,
@@ -107,7 +81,7 @@ class EInvoiceSettings(Document):
 			pluck="name",
 		)
 		for name in others:
-			frappe.db.set_value("E-Invoice Settings", name, "enabled", 0)
+			frappe.db.set_value("E-Invoice Provider Settings", name, "enabled", 0)
 
 		if others:
 			frappe.msgprint(
@@ -132,3 +106,25 @@ class EInvoiceSettings(Document):
 		except Exception:
 			url = None
 		self.webhook_url = url or ""
+
+	def on_update(self):
+		"""More than one row can be enabled for the same company now (see
+		validate() above - enforce_single_active_provider is gone), so this
+		no longer pushes THIS row's own provider onto Company's Accredited
+		Service Providers select field - doing that whenever any row's
+		Enabled checkbox is ticked would silently overwrite whichever
+		provider the company deliberately chose, every time a second or
+		third row gets enabled for testing/history/comparison. Which
+		provider is actually used for submission is Company's own
+		Accredited Service Providers field, picked there directly (see
+		get_active_provider_settings in provider_settings.py) - this file
+		doesn't touch it any more.
+
+		Still turns e-invoicing on for the company the first time any
+		row here gets enabled, purely as a convenience default - it only
+		gates whether e-invoicing is attempted at all
+		(validate_accredited_service_provider in validation.py), not which
+		provider handles it, so it's safe to leave on once set even while
+		multiple rows are enabled."""
+		if self.enabled:
+			frappe.db.set_value("Company", self.company, "custom_einvoice_enabled", 1)

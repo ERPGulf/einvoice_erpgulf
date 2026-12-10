@@ -39,7 +39,8 @@ Sales / Purchase Invoice ──submit──▶ core/validation.py ──▶ core
                               core/base.py                                (BaseAdapter: the provider contract)
 ```
 
-1. **E-Invoice Settings** holds a company's whole e-invoicing setup: provider, credentials, URLs, webhook secret and options. The row ticked **Use for Submission** turns e-invoicing on for the company and picks the provider; the Company's **Country** decides which rulebook applies.
+1. On Company, **E-Invoice Enabled** is ticked and a provider is chosen; the Company's **Country** decides which rulebook applies.
+2. One **E-Invoice Provider Settings** row per company holds that provider's credentials, URLs and webhook secret.
 3. When a Sales or Purchase Invoice is submitted, the app checks the setup and the country rules, builds the provider's payload (JSON for most UAE ASPs, UBL XML for European access points) from the invoice, Company, Customer/Supplier and Address fields, and sends it. The response, document ID and status are stored on the invoice.
 4. Status moves to *reported* / *delivered* / *rejected* / *failed* either by **webhook** from the provider or by the **scheduler** (`core/status_sync.py`, every 5 minutes), which also attaches the XML and PDF once ready.
 5. Incoming supplier invoices arrive into **E-Invoice Incoming Invoice** and can be turned into draft Purchase Invoices from the Purchase Invoice form.
@@ -70,13 +71,13 @@ The app has no country field of its own. It reads the standard ERPNext field **C
    A provider accredited in more than one country gets its own adapter folder in each, e.g. `countries/om/providers/flick/`.
 3. `bench --site <site> clear-cache && bench --site <site> migrate`, then restart the workers (hooks are cached in Redis).
 
-**On screen:** the name is now selectable on *E-Invoice Settings → Provider* (`sync_provider_options` appends it on migrate; existing options are never removed). A name that is not registered for the company's country is refused on save with "No adapter is registered for provider …", which is the check that keeps a typo or an unbuilt provider from reaching an invoice.
+**On screen:** the name is now selectable on *Company → E-Invoice Provider* and on *E-Invoice Provider Settings → Provider* (`sync_provider_options` appends it on migrate; existing options are never removed). A name that is not registered for the company's country is refused on save with "No adapter is registered for provider …", which is the check that keeps a typo or an unbuilt provider from reaching an invoice.
 
 ### Adding a country
 
 1. Pick the standard: `PintProfile` (`core/standards/pint`) for Peppol PINT markets — UAE, Oman, Singapore, Malaysia, Australia/NZ, Japan; `EN16931Profile` (`core/standards/en16931`) for Peppol BIS 3.0 in Europe. A country that uses neither (CII / Factur-X, a clearance platform) needs a new folder under `core/standards/` first.
 2. Write `countries/<cc>/profile.py` subclassing it, setting only what is national: `country_code`, `country_name`, `authority_short`, `provider_label`, `currency` and `currency_decimals`, `endpoint_scheme`, `endpoint_id_from_tax_id`, `region_field` / `region_codes` / `region_required`, `pint_suffix` (PINT), `validate_document` for national rules. `countries/om/profile.py` is the shortest example, `countries/be/profile.py` the European one.
-3. Add `countries/<cc>/fixtures/custom_field.json` with the country's own fields (a region field on Address, national registration fields) and any shared field whose label should differ in that country (for example a country-specific label on `Customer-custom_legal_registration_identifier_type`).
+3. Add `countries/<cc>/fixtures/custom_field.json` with the country's own fields (a region field on Address, national registration fields) and any shared field whose label should differ in that country (for example `Company-custom_einvoice_provider` labelled *Accredited Service Provider*).
 4. Register it in `hooks.py`: one line in `einvoice_countries` (key = the country name as on Company → Country) and an empty `"<CC>": {}` block in `einvoice_providers`.
 5. Add providers as above.
 6. Create a Company with that Country and run `bench --site <site> migrate`: the country fields are installed only for countries that have a Company, so a Belgian site never sees an Emirate field.
@@ -122,12 +123,12 @@ bench --site <site> set-maintenance-mode off
 sudo supervisorctl restart <bench-group>:*
 ```
 
-Take a backup first and try it on a copy of the site. On Frappe Cloud the same steps run from the bench console. What is renamed: `UAE Incoming Invoices → E-Invoice Incoming Invoice`, `UAE E-Invoice Webhook Logs → E-Invoice Webhook Log`, `UAE E-invoicing success log → E-Invoice Success Log`, `E-Invoice Provider Settings → E-Invoice Settings`; the Company fields *UAE E-invoice Enabled*, *Accredited Service Providers* and *Allow credit-note without original invoice* are moved onto E-Invoice Settings (*Use for Submission*, *Provider*, *Allow Credit Note without Original Invoice*) by install-app; fields `custom_uae_einvoice_status → custom_einvoice_status`, `custom_uae_einvoice_status_notification → custom_einvoice_status_notification`, `custom_return_against_for_uae_einvoice → custom_return_against_for_einvoice`, `custom_submit_to_fta → custom_submit_to_authority`. Reports, print formats or scripts of your own that mention the old names need the same find-and-replace.
+Take a backup first and try it on a copy of the site. On Frappe Cloud the same steps run from the bench console. What is renamed: `UAE Incoming Invoices → E-Invoice Incoming Invoice`, `UAE E-Invoice Webhook Logs → E-Invoice Webhook Log`, `UAE E-invoicing success log → E-Invoice Success Log`; fields `custom_uae_einvoice_enabled → custom_einvoice_enabled`, `custom_accredited_service_providers → custom_einvoice_provider`, `custom_uae_einvoice_status → custom_einvoice_status`, `custom_uae_einvoice_status_notification → custom_einvoice_status_notification`, `custom_return_against_for_uae_einvoice → custom_return_against_for_einvoice`, `custom_submit_to_fta → custom_submit_to_authority`. Reports, print formats or scripts of your own that mention the old names need the same find-and-replace.
 
 ## Quick start (five minutes to a first submission)
 
-1. **Company** → set *Country*, make sure *Tax ID* holds the national tax number (the 15-digit TRN in the UAE; `BE` + the 10-digit enterprise number in Belgium, e.g. `BE0595571387`).
-2. **E-Invoice Settings** → New (or the *E-Invoice Settings* button on Company): Company, Provider, *Enabled*, *Use for Submission*, credentials from the provider's sandbox, *Base URL*, *Participant ID* (Peppol ID). Save, then **E-Invoicing → Verify Token**.
+1. **Company** → set *Country*, tick *E-Invoice Enabled*, pick the provider under *E-Invoice Provider*, make sure *Tax ID* holds the national tax number (the 15-digit TRN in the UAE; `BE` + the 10-digit enterprise number in Belgium, e.g. `BE0595571387`).
+2. **E-Invoice Provider Settings** → New: Company, Provider (same name as on Company), *Enabled*, credentials from the provider's sandbox, *Base URL*, *Participant ID* (Peppol ID). Save, then **E-Invoicing → Verify Token**.
 3. **Customer / Supplier** → *Peppol ID* and the country's registration fields; their **Address** needs *Country* and, where the country requires it, the region (Emirate, Governorate).
 4. **Sales Invoice** → fill *Tax Category* (and any dependent country fields), submit. The *E-Invoice Response* dialog shows the provider's reply; *E-Invoice Status*, *Reporting Status* and *Document ID* are filled in. Within five minutes the corner ribbon turns to *Reported* and the XML/PDF appear as attachments.
 5. **Belgium only** → the invoice also needs a *Customer's PO No* (or *Buyer Reference*), a VAT row (21 / 12 / 6 %), and, for payment by credit transfer, a company **Bank Account** with *Is Company Account* ticked and an IBAN. Without them A-Cube rejects the invoice (BR-S-05, BR-61).

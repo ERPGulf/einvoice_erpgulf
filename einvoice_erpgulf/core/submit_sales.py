@@ -3,7 +3,7 @@ import frappe
 import json
 import time
 from frappe import _
-from einvoice_erpgulf.core.provider_settings import get_active_provider_settings, is_einvoice_enabled
+from einvoice_erpgulf.core.provider_settings import get_active_provider_settings
 from einvoice_erpgulf.core.registry import get_adapter
 from einvoice_erpgulf.core.attach import attach_document_xml as get_document_xml
 from einvoice_erpgulf.core.attach import attach_document_pdf as get_document_pdf
@@ -53,7 +53,7 @@ def generate_and_send_einvoice(doc, method=None):
     """on_submit hook (hooks.py) and bulk send. Not callable from the browser."""
     if doc.doctype != "Sales Invoice":
         return
-    if not is_einvoice_enabled(doc.company):
+    if not frappe.db.get_value("Company", doc.company, "custom_einvoice_enabled"):
         return  # e-invoicing is switched off for this company
 
     try:
@@ -151,7 +151,7 @@ def bulk_send_invoices(invoices: list | str):
         try:
             # Load documents
             doc = load_invoice("Sales Invoice", invoice, "submit")
-            einvoice_enabled = is_einvoice_enabled(doc.company)
+            company_doc = frappe.get_doc("Company", doc.company)
 
             status = doc.custom_einvoice_status
 
@@ -159,11 +159,11 @@ def bulk_send_invoices(invoices: list | str):
                 skipped.append(invoice)
                 continue
 
-            if doc.docstatus == 0 and einvoice_enabled:
+            if doc.docstatus == 0 and company_doc.custom_einvoice_enabled == 1:
                 doc.submit()
                 success.append(invoice)
 
-            elif doc.docstatus == 1 and einvoice_enabled:
+            elif doc.docstatus == 1 and company_doc.custom_einvoice_enabled == 1:
                 generate_and_send_einvoice(doc)
                 success.append(invoice)
 

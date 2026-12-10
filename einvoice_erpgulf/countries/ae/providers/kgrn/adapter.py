@@ -7,7 +7,7 @@ AR (outbound): POST /api/v2/external/outbound/invoice with the UAE PINT V2.0
 JSON (kgrn_json.py). KGRN validates against PINT-AE, builds the UBL and
 transmits it to the Access Point; the answer usually already says "cleared".
 
-Auth (E-Invoice Settings > Auth Type):
+Auth (E-Invoice Provider Settings > Auth Type):
   api_key -> API Key field holds the per-entity Bearer token (kgrn_out_...)
   oauth2  -> Client ID / Client Secret, exchanged at
              /api/v2/external/outbound/oauth/token for a 1 h token
@@ -110,7 +110,7 @@ class KgrnAdapter(BaseAdapter):
 		client_id = (self.settings.client_id or "").strip()
 		secret = (self.settings.get_password("client_secret", raise_exception=False) or "").strip()
 		if not client_id or not secret:
-			frappe.throw(_("Enter the KGRN Client ID and Client Secret on E-Invoice Settings."))
+			frappe.throw(_("Enter the KGRN Client ID and Client Secret on E-Invoice Provider Settings."))
 		r = requests.post(
 			self.get_base_url() + TOKEN_PATH,
 			json={"grant_type": "client_credentials", "client_id": client_id, "client_secret": secret},
@@ -131,7 +131,7 @@ class KgrnAdapter(BaseAdapter):
 			return self.get_valid_token()
 		token = (self.settings.get_password("api_key", raise_exception=False) or "").strip()
 		if not token:
-			frappe.throw(_("Enter the KGRN API token (kgrn_out_...) in API Key on E-Invoice Settings."))
+			frappe.throw(_("Enter the KGRN API token (kgrn_out_...) in API Key on E-Invoice Provider Settings."))
 		return token
 
 	def get_auth_headers(self, extra=None):
@@ -349,7 +349,7 @@ def _store_incoming(invoice, meta=None):
 
 
 def _kgrn_rows():
-	return frappe.get_all("E-Invoice Settings", filters={"provider": PROVIDER, "enabled": 1}, pluck="name")
+	return frappe.get_all("E-Invoice Provider Settings", filters={"provider": PROVIDER, "enabled": 1}, pluck="name")
 
 
 # ============================================================== AP push listener
@@ -358,7 +358,7 @@ def _bearer_matches(header):
 	if not token:
 		return False
 	for name in _kgrn_rows():
-		secret = _secret_of(frappe.get_doc("E-Invoice Settings", name))
+		secret = _secret_of(frappe.get_doc("E-Invoice Provider Settings", name))
 		if secret and hmac.compare_digest(secret, token):
 			return True
 	return False
@@ -425,7 +425,7 @@ def pull_incoming_invoices(provider_settings: str | None = None, hours: int = 24
 	rows = [provider_settings] if provider_settings else _kgrn_rows()
 	created = []
 	for name in rows:
-		adapter = KgrnAdapter(frappe.get_doc("E-Invoice Settings", name))
+		adapter = KgrnAdapter(frappe.get_doc("E-Invoice Provider Settings", name))
 		for invoice in adapter.fetch_incoming(hours=int(hours)):
 			new = _store_incoming(invoice, {"source": "pull", "settings": name})
 			if new:
@@ -438,7 +438,7 @@ def pull_incoming_scheduled():
 	"""Hourly (hooks.py): last 2 hours, so a missed run overlaps; duplicates are skipped."""
 	for name in _kgrn_rows():
 		try:
-			adapter = KgrnAdapter(frappe.get_doc("E-Invoice Settings", name))
+			adapter = KgrnAdapter(frappe.get_doc("E-Invoice Provider Settings", name))
 			for invoice in adapter.fetch_incoming(hours=2):
 				_store_incoming(invoice, {"source": "pull", "settings": name})
 			frappe.db.commit()  # nosemgrep: frappe-manual-commit
