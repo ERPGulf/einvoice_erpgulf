@@ -1,6 +1,13 @@
 import frappe
 
 
+def _count_field():
+    """v16 wants the dict form for SQL functions; v15 only takes the string form."""
+    if int(frappe.__version__.split(".")[0]) >= 16:
+        return {"COUNT": "*", "as": "count"}
+    return "count(name) as count"
+
+
 @frappe.whitelist()
 def get_not_submitted_sales_invoices(filters: str | dict | None = None):
     """Count submitted Sales Invoices not yet sent for e-invoicing.
@@ -21,7 +28,7 @@ def get_not_submitted_sales_invoices(filters: str | dict | None = None):
         value = frappe.get_list(
             "Sales Invoice",
             filters=route_filters,
-            fields=[{"COUNT": "*", "as": "count"}],
+            fields=[_count_field()],
         )[0].count
 
     return {
