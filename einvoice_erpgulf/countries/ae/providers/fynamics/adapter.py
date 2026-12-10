@@ -93,7 +93,7 @@ class FynamicsAdapter(BaseAdapter):
         """Base URL may be entered with or without /partner/api."""
         base = (self.get_base_url() or "").strip().split("#")[0].rstrip("/")
         if not base:
-            frappe.throw(_("Please enter Base URL on E-Invoice Settings."))
+            frappe.throw(_("Please enter Base URL on E-Invoice Provider Settings."))
         if base.endswith("/docs"):
             base = base[: -len("/docs")]
         if base.startswith("http://"):
@@ -113,7 +113,7 @@ class FynamicsAdapter(BaseAdapter):
         if not token:
             frappe.throw(
                 _("Set Auth Type to api_key and put the API token Fynamics issued at onboarding "
-                  "in API Key on E-Invoice Settings {0}.").format(self.settings.name)
+                  "in API Key on E-Invoice Provider Settings {0}.").format(self.settings.name)
             )
         return token
 
@@ -400,7 +400,7 @@ class FynamicsAdapter(BaseAdapter):
         endpoint, scheme = _endpoint(self.settings.participant_id)
         if not (endpoint.isdigit() and len(endpoint) == 10):
             frappe.throw(
-                _("Participant ID (Peppol) on E-Invoice Settings {0} must be your 10-digit "
+                _("Participant ID (Peppol) on E-Invoice Provider Settings {0} must be your 10-digit "
                   "TIN, not '{1}'.").format(self.settings.name, self.settings.participant_id)
             )
         trn = self._check_trn(
@@ -946,12 +946,12 @@ def fetch_fynamics_incoming_invoices(days_back=1):
     list documents received today and yesterday and keep each new one in
     E-Invoice Incoming Invoice, so "Get FTA Incoming Invoices" can import it."""
     rows = frappe.get_all(
-        "E-Invoice Settings",
+        "E-Invoice Provider Settings",
         filters={"provider": FYNAMICS_PROVIDER_NAME, "enabled": 1},
         pluck="name",
     )
     for settings_name in rows:
-        adapter = FynamicsAdapter(frappe.get_doc("E-Invoice Settings", settings_name))
+        adapter = FynamicsAdapter(frappe.get_doc("E-Invoice Provider Settings", settings_name))
         for offset in range(int(days_back), -1, -1):
             date = add_days(nowdate(), -offset)
             try:

@@ -1,10 +1,5 @@
-frappe.ui.form.on("E-Invoice Settings", {
-    company: function (frm) {
-        set_provider_label(frm);
-    },
-
+frappe.ui.form.on("E-Invoice Provider Settings", {
     refresh: function (frm) {
-        set_provider_label(frm);
         if (frm.is_new()) {
             return;
         }
@@ -105,18 +100,3 @@ frappe.ui.form.on("E-Invoice Settings", {
         }, __("E-Invoicing"));
     }
 });
-
-// The Provider field takes the country's wording (Accredited Service Provider
-// in the UAE and Oman, Peppol Access Point in Belgium).
-function set_provider_label(frm) {
-    if (!frm.doc.company) {
-        return;
-    }
-    frappe
-        .xcall("einvoice_erpgulf.core.registry.get_ui_labels", { company: frm.doc.company })
-        .then((labels) => {
-            if (labels && labels.provider_label) {
-                frm.set_df_property("provider", "label", __(labels.provider_label));
-            }
-        });
-}

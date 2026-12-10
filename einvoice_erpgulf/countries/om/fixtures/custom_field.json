@@ -14,6 +14,18 @@
     {
         "doctype": "Custom Field",
         "module": "E-Invoice",
+        "name": "Company-custom_einvoice_provider",
+        "dt": "Company",
+        "fieldname": "custom_einvoice_provider",
+        "label": "Accredited Service Provider",
+        "fieldtype": "Select",
+        "insert_after": "custom_einvoice_enabled",
+        "options": "\nFlick Network L.L.C\nMarmin AI Software Design LLC\nSuntech Business Solutions DMCC",
+        "description": "Providers with an adapter are added here automatically on bench migrate"
+    },
+    {
+        "doctype": "Custom Field",
+        "module": "E-Invoice",
         "name": "Sales Invoice-custom_om_transaction_type_code",
         "dt": "Sales Invoice",
         "fieldname": "custom_om_transaction_type_code",

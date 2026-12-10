@@ -17,7 +17,6 @@ from datetime import timedelta
 from decimal import Decimal
 
 import frappe
-from einvoice_erpgulf.core.provider_settings import is_einvoice_enabled
 from frappe import _
 from frappe.utils import flt, getdate
 
@@ -562,8 +561,8 @@ def credit_note_reason(doc):
 # ---------------------------------------------------------------- builder
 def build_invoice_json(doctype, name):
     doc = frappe.get_doc(doctype, name)
-    if not is_einvoice_enabled(doc.company):
-        frappe.throw(_("E-invoicing is not enabled for Company {0} in E-Invoice Settings.").format(doc.company))
+    if not frappe.db.get_value("Company", doc.company, "custom_einvoice_enabled"):
+        frappe.throw(_("E-invoicing is not enabled on Company {0}.").format(doc.company))
 
     profile = get_profile(doc.company)
     d = decimals_for(doc.currency)

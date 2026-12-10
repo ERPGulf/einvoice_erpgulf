@@ -53,13 +53,13 @@ class FlickAdapter(BaseAdapter):
     def _base(self):
         base_url = self.get_base_url()
         if not base_url:
-            frappe.throw(_("Please enter Base URL on E-Invoice Settings."))
+            frappe.throw(_("Please enter Base URL on E-Invoice Provider Settings."))
         return base_url
 
     def _participant_id(self):
         participant_id = self.settings.participant_id
         if not participant_id:
-            frappe.throw(_("Participant ID is missing on E-Invoice Settings"))
+            frappe.throw(_("Participant ID is missing on E-Invoice Provider Settings"))
         return participant_id
 
     def _participant_url(self, suffix=""):
@@ -71,13 +71,13 @@ class FlickAdapter(BaseAdapter):
         if settings.auth_type == "api_key":
             api_key = settings.get_password("api_key")
             if not api_key:
-                frappe.throw(_("API Key is missing on E-Invoice Settings {0}.").format(settings.name))
+                frappe.throw(_("API Key is missing on E-Invoice Provider Settings {0}.").format(settings.name))
             headers["X-Flick-Auth-Key"] = api_key
         elif settings.auth_type == "oauth2":
             headers["Authorization"] = f"Bearer {self.get_valid_token()}"
         else:
             frappe.throw(
-                _("Unsupported Auth Type '{0}' on E-Invoice Settings {1}.").format(
+                _("Unsupported Auth Type '{0}' on E-Invoice Provider Settings {1}.").format(
                     settings.auth_type, settings.name
                 )
             )
@@ -93,7 +93,7 @@ class FlickAdapter(BaseAdapter):
         client_id = settings.client_id
         client_secret = settings.get_password("client_secret")
         if not client_id or not client_secret:
-            frappe.throw(_("Please enter Client ID and Client Secret on E-Invoice Settings."))
+            frappe.throw(_("Please enter Client ID and Client Secret on E-Invoice Provider Settings."))
 
         response = requests.post(
             f"{self._base()}/v1/oauth/token",

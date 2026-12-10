@@ -13,7 +13,7 @@ class BaseAdapter:
     AUTO_FETCH_DOCUMENTS_ON_SUBMIT = True
 
     def __init__(self, settings, profile=None):
-        """settings: the active E-Invoice Settings doc for one
+        """settings: the active E-Invoice Provider Settings doc for one
         company. profile: the company's country profile (core/standards);
         resolved from the company when not passed. Every adapter method
         reads whatever it needs off these two."""
