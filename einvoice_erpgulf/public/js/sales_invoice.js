@@ -190,7 +190,7 @@ frappe.ui.form.on("Sales Invoice", {
 
 function toggle_return_against_field(frm) {
     if (!frm.doc.company) {
-        frm.set_df_property("custom_return_against_for_zatca", "hidden", 1);
+        frm.set_df_property("custom_return_against_for_einvoice", "hidden", 1);
         return;
     }
 
@@ -204,7 +204,7 @@ function toggle_return_against_field(frm) {
             cint(r.message.custom_allow_creditnote_without_original_invoice_in_the_system) == 1;
 
         frm.set_df_property(
-            "custom_return_against_for_zatca",
+            "custom_return_against_for_einvoice",
             "hidden",
             !show_field
         );
