@@ -136,8 +136,34 @@ class FlickAdapter(BaseAdapter):
             "client_id": client_id,
             "client_secret": client_secret,
         }
-        response = requests.post(url, headers={"Content-Type": "application/json"}, json=payload, timeout=60)
-        response.raise_for_status()
+        try:
+            response = requests.post(url, headers={"Content-Type": "application/json"}, json=payload, timeout=60)
+        except requests.exceptions.RequestException as e:
+            frappe.throw(
+                _("Could not reach Flick at {0}: {1}").format(url, e),
+                title=_("Flick Connection Error"),
+            )
+
+        if not response.ok:
+            try:
+                detail = response.json().get("message") or response.text
+            except ValueError:
+                detail = response.text
+            if response.status_code in (400, 401, 403):
+                frappe.throw(
+                    _("Flick rejected the Client ID / Client Secret on {0} ({1}). "
+                      "Check the credentials for the {2} environment.<br><br>{3}").format(
+                        settings.name, response.status_code,
+                        settings.get("custom_environment") or "", frappe.utils.escape_html(detail or "")
+                    ),
+                    title=_("Flick Authentication Failed"),
+                )
+            frappe.throw(
+                _("Flick token request failed ({0}): {1}").format(
+                    response.status_code, frappe.utils.escape_html(detail or "")
+                ),
+                title=_("Flick Token Error"),
+            )
 
         response_json = response.json()
         access_token = response_json.get("access_token")
@@ -180,42 +206,50 @@ class FlickAdapter(BaseAdapter):
     #         settings.db_set("last_test_on", now_datetime())
     #         return {"status": "error", "message": str(e)}
     def verify_auth(self):
-        """OAuth2 rows check the token at /v1/auth/verify. API-key rows check
-        the key against the participant endpoint, because /v1/auth/verify
-        doesn't accept X-Flick-Auth-Key on pre-production."""
+        """OAuth2: fetch a fresh token from /v1/oauth/token - if Flick issues one,
+        the Client ID / Secret are valid. API key: check the key against the
+        participant endpoint (an API key has no token to verify)."""
         settings = self.settings
         base_url = self.get_base_url()
 
         if not base_url:
             frappe.throw(_("Please enter Base URL on E-Invoice Provider Settings."))
 
-        if settings.auth_type == "api_key":
-            if not settings.participant_id:
-                frappe.throw(_("Please enter Participant ID on E-Invoice Provider Settings."))
-            url = f"{base_url}/v1/participants/{settings.participant_id}"
-        else:
-            url = f"{base_url}/v1/auth/verify"
-
         try:
-            headers = self.get_auth_headers()
-            response = requests.get(url, headers=headers, timeout=60)
+            if settings.auth_type == "oauth2":
+                frappe.cache().delete_value(self._cache_key())
+                self._fetch_token()
+                expiry = self.get_token_expiry()
+                ok = True
+                response_text = json.dumps({
+                    "message": "Token issued by Flick",
+                    "token_expires_at": str(expiry) if expiry else None,
+                })
+            else:
+                if not settings.participant_id:
+                    frappe.throw(_("Please enter Participant ID on E-Invoice Provider Settings."))
+                url = f"{base_url}/v1/participants/{settings.participant_id}"
+                response = requests.get(url, headers=self.get_auth_headers(), timeout=60)
+                ok = response.ok
+                try:
+                    response_text = json.dumps(response.json())
+                except Exception:
+                    response_text = response.text
 
-            try:
-                response_text = json.dumps(response.json())
-            except Exception:
-                response_text = response.text
-
-            settings.db_set("last_test_status", "Passed" if response.ok else "Failed")
+            settings.db_set("last_test_status", "Passed" if ok else "Failed")
             settings.db_set("last_test_on", now_datetime())
+            return {"status": "success" if ok else "error", "response": response_text}
 
-            return {"status": "success" if response.ok else "error", "response": response_text}
+        except requests.exceptions.HTTPError as e:
+            settings.db_set("last_test_status", "Failed")
+            settings.db_set("last_test_on", now_datetime())
+            return {"status": "error", "response": getattr(e.response, "text", str(e))}
 
         except Exception as e:
             frappe.log_error(frappe.get_traceback(), "Flick Verify Error")
             settings.db_set("last_test_status", "Failed")
             settings.db_set("last_test_on", now_datetime())
             return {"status": "error", "message": str(e)}
-
     def get_participant_details(self):
         settings = self.settings
         base_url = self.get_base_url()
