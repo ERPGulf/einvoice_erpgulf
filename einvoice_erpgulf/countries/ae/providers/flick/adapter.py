@@ -140,7 +140,7 @@ class FlickAdapter(BaseAdapter):
             response = requests.post(url, headers={"Content-Type": "application/json"}, json=payload, timeout=60)
         except requests.exceptions.RequestException as e:
             frappe.throw(
-                _("Could not reach Flick at {0}: {1}").format(url, e),
+                _("Could not reach Flick at {0}: {1}").format(url, frappe.utils.escape_html(str(e))),
                 title=_("Flick Connection Error"),
             )
 
