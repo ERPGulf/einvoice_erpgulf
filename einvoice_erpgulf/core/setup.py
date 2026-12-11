@@ -21,6 +21,11 @@ def _country_fixture_path(profile):
 	return os.path.join(module_path, "fixtures", "custom_field.json")
 
 
+def _shared_field_keys():
+	path = frappe.get_app_path("einvoice_erpgulf", "fixtures", "custom_field.json")
+	return {(e.get("dt"), e.get("fieldname")) for e in frappe.get_file_json(path)}
+
+
 def countries_in_use():
 	"""Country names (as on Company.country) that have a profile and a Company."""
 	known = _countries()
@@ -39,6 +44,7 @@ def sync_country_fields(countries=None):
 		if not os.path.exists(path):
 			continue
 		entries = frappe.get_file_json(path)
+		shared = _shared_field_keys()
 		fields = {}
 		for entry in entries:
 			# On a multi-country site the Company-level labels stay generic.
@@ -48,6 +54,11 @@ def sync_country_fields(countries=None):
 			for key in ("doctype", "name", "modified", "creation", "owner", "modified_by", "docstatus", "idx"):
 				entry.pop(key, None)
 			dt = entry.pop("dt")
+			# The shared fixture owns the per-country visibility of shared
+			# fields; a country file must not undo it.
+			if (dt, entry.get("fieldname")) in shared:
+				entry.pop("depends_on", None)
+				entry.pop("mandatory_depends_on", None)
 			fields.setdefault(dt, []).append(entry)
 		if fields:
 			create_custom_fields(fields, update=True)
