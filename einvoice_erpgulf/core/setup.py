@@ -81,9 +81,23 @@ def anchor_company_tab():
 	frappe.db.set_value("Custom Field", "Company-custom_tab_7", "insert_after", last, update_modified=False)
 	frappe.clear_cache(doctype="Company")
 
+def anchor_sales_invoice_section():
+	"""Keep the E-Invoice section in the Details tab, just before Accounting
+	Dimensions, on every version (v15 has no has_subcontracted)."""
+	name = "Sales Invoice-custom_section_break_nx3ls"
+	if not frappe.db.exists("Custom Field", name):
+		return
+	meta = frappe.get_meta("Sales Invoice", cached=False)
+	std = [df.fieldname for df in meta.fields if not df.get("is_custom_field")]
+	if "accounting_dimensions_section" not in std:
+		return
+	anchor = std[std.index("accounting_dimensions_section") - 1]
+	frappe.db.set_value("Custom Field", name, "insert_after", anchor, update_modified=False)
+	frappe.clear_cache(doctype="Sales Invoice")
 
 def after_migrate():
 	anchor_company_tab()
+	anchor_sales_invoice_section()
 	sync_country_fields()
 	sync_provider_options()
 
