@@ -63,7 +63,16 @@ def install_country_fields():
 	return countries
 
 
+def anchor_company_tab():
+	"""Keep the E-Invoicing tab as the last tab on Company, on every version."""
+	meta = frappe.get_meta("Company", cached=False)
+	last = [df.fieldname for df in meta.fields if not df.get("is_custom_field")][-1]
+	frappe.db.set_value("Custom Field", "Company-custom_tab_7", "insert_after", last, update_modified=False)
+	frappe.clear_cache(doctype="Company")
+
+
 def after_migrate():
+	anchor_company_tab()
 	sync_country_fields()
 	sync_provider_options()
 
