@@ -201,13 +201,10 @@ def get_invoice_type_code(sales_invoice_doc):
     """
     Returns invoice_type_code based on Sales Invoice flags:
     """
+    out_of_scope = sales_invoice_doc.custom_vat_category == "O - Not subject to VAT"
     if sales_invoice_doc.is_return == 1:
-        return "381"
-    if sales_invoice_doc.is_return == 1 and sales_invoice_doc.custom_vat_category == "O - Not subject to VAT":
-        return "81"
-    if sales_invoice_doc.custom_vat_category == "O - Not subject to VAT":
-        return "480"
-    return "380"
+        return "81" if out_of_scope else "381"
+    return "480" if out_of_scope else "380"
 
 def get_due_date(sales_invoice_doc, issue_date):
     """
