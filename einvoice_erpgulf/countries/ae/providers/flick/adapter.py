@@ -53,7 +53,10 @@ def to_flick_sandbox_schema(doc_json):
             line["vat_percentage"] = line.pop("tax_percentage")
         if "tax_exemption_reason_code" in line:
             line["vat_exemption_reason_code"] = line.pop("tax_exemption_reason_code")
-
+    # document_identifier -> id (old sandbox shape)
+    for ref in d.get("document_references") or []:
+        if isinstance(ref, dict) and "document_identifier" in ref:
+            ref["id"] = ref.pop("document_identifier")
     return d
 
 
