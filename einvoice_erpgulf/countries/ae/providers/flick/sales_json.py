@@ -591,22 +591,42 @@ def get_invoice_transaction_metadata(doc):
         "is_ecommerce": bit_code[6] == "1",
         "is_export": bit_code[7] == "1",
     }
+def _bank_account_for(sales_invoice_doc, mop):
+    """Company bank account for credit-transfer codes: the Mode of Payment's account first,
+    then the company's default company Bank Account."""
+    acc_row = next(
+        (a for a in mop.accounts if a.company == sales_invoice_doc.company and a.default_account),
+        None,
+    )
+    bank_acc = None
+    if acc_row:
+        bank_acc = frappe.db.get_value(
+            "Bank Account",
+            {"account": acc_row.default_account, "is_company_account": 1},
+            ["iban", "bank_account_no", "account_name"],
+            as_dict=True,
+        )
+    if not bank_acc:
+        bank_acc = frappe.db.get_value(
+            "Bank Account",
+            {"company": sales_invoice_doc.company, "is_company_account": 1, "is_default": 1},
+            ["iban", "bank_account_no", "account_name"],
+            as_dict=True,
+        )
+    return bank_acc
+
 
 def get_payment_means(sales_invoice_doc):
-    """Build UAE e-invoicing payment_means from Sales Invoice payments.
+    """Payment means from POS payment rows, or else from the Payment Schedule's
+    Mode of Payment (does not mark the invoice paid). Code = Mode of Payment >
+    Payment Means Codes, e.g. "30 - Credit transfer" -> "30"."""
+    rows = [p.mode_of_payment for p in (sales_invoice_doc.get("payments") or []) if p.mode_of_payment]
+    if not rows:
+        rows = [p.mode_of_payment for p in (sales_invoice_doc.get("payment_schedule") or []) if p.get("mode_of_payment")]
 
-    custom_payment_means_codes on Mode of Payment is a Select like
-    "10 - Cash" / "30 - Credit transfer"; only the code before " - " is sent.
-    Payment means is mandatory except on credit notes and deemed supply (ibr-191-ae).
-    """
     payment_means_list = []
-
-    for pay_row in sales_invoice_doc.get("payments") or []:
-        if not pay_row.mode_of_payment:
-            continue
-
-        mop = frappe.get_doc("Mode of Payment", pay_row.mode_of_payment)
-
+    for mode in dict.fromkeys(rows):  # unique, keep order
+        mop = frappe.get_doc("Mode of Payment", mode)
         pm_value = (mop.get("custom_payment_means_codes") or "").strip()
         if not pm_value:
             frappe.throw(
@@ -614,49 +634,35 @@ def get_payment_means(sales_invoice_doc):
                 title=_("Payment Means Code Missing"),
             )
         payment_code = pm_value.split(" - ")[0].strip()
-
         entry = {"type_code": payment_code}
 
-        # IBAN only for bank-transfer codes, from the company's Bank Account
         if payment_code in ("30", "31", "42", "58"):
-            acc_row = next(
-                (a for a in mop.accounts if a.company == sales_invoice_doc.company and a.default_account),
-                None,
-            )
-            bank_acc = None
-            if acc_row:
-                bank_acc = frappe.db.get_value(
-                    "Bank Account",
-                    {"account": acc_row.default_account, "is_company_account": 1},
-                    ["iban", "bank_account_no", "account_name"],
-                    as_dict=True,
+            bank_acc = _bank_account_for(sales_invoice_doc, mop)
+            if not (bank_acc and (bank_acc.iban or bank_acc.bank_account_no)):
+                frappe.throw(
+                    _("Payment Means {0} needs the company's bank account (IBAN). Create a Bank Account for {1} "
+                      "with Is Company Account and Is Default ticked and the IBAN filled.").format(
+                        payment_code, sales_invoice_doc.company),
+                    title=_("Bank Account Required"),
                 )
-            if not bank_acc:
-                bank_acc = frappe.db.get_value(
-                    "Bank Account",
-                    {"company": sales_invoice_doc.company, "is_company_account": 1, "is_default": 1},
-                    ["iban", "bank_account_no", "account_name"],
-                    as_dict=True,
-                )
-            if bank_acc and (bank_acc.iban or bank_acc.bank_account_no):
-                entry["payment_account_id"] = bank_acc.iban or bank_acc.bank_account_no
-                entry["payment_account_name"] = bank_acc.account_name
+            entry["payment_account_id"] = bank_acc.iban or bank_acc.bank_account_no
+            entry["payment_account_name"] = bank_acc.account_name
 
         payment_means_list.append(entry)
 
     if not payment_means_list:
         is_credit_note = bool(sales_invoice_doc.get("is_return"))
         is_deemed = get_invoice_transaction_metadata(sales_invoice_doc).get("is_deemed")
-
         if not (is_credit_note or is_deemed):
             frappe.throw(
-                _("Payment Means is mandatory for this invoice. Please add a payment row with a "
-                  "Mode of Payment that has <b>Payment Means Codes</b> selected."),
+                _("Payment Means is mandatory for this invoice. In the <b>Terms</b> tab, set the "
+                  "<b>Mode of Payment</b> in the Payment Schedule (for example Wire Transfer), "
+                  "or add a POS payment row."),
                 title=_("Payment Means Required"),
             )
 
     return payment_means_list
-
+    
 def add_credit_note_details(invoice_doc, invoice_json):
     """Adds credit note reason code and reason to the invoice JSON if the document is a credit note with reason specified."""
     if not invoice_doc.is_return:
