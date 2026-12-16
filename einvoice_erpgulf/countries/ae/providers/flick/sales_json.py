@@ -854,7 +854,8 @@ def build_uae_invoice_json(invoice_number):
                 "currency_id": sales_invoice_doc.currency
             },
         "invoice_totals": {},
-        "metadata":get_invoice_transaction_metadata(sales_invoice_doc)
+        # "metadata":get_invoice_transaction_metadata(sales_invoice_doc)
+        "flags": get_invoice_transaction_metadata(sales_invoice_doc)
     }
     payment_means = get_payment_means(sales_invoice_doc)
     if payment_means:
