@@ -801,16 +801,24 @@ def build_uae_invoice_json(invoice_number):
                 "Sales Invoice",
                 sales_invoice_doc.return_against,
             )
+        #         document_references.append({
+        #         "id": original_invoice.name,
+        #         "issue_date": str(original_invoice.posting_date),
+        #     })
 
+        # elif sales_invoice_doc.custom_return_against_for_einvoice:
+        #     document_references.append({
+        #         "id": sales_invoice_doc.custom_return_against_for_einvoice,
+        #         "issue_date": "",
+        #     })
             document_references.append({
-                "id": original_invoice.name,
+                "document_identifier": original_invoice.name,
                 "issue_date": str(original_invoice.posting_date),
             })
 
         elif sales_invoice_doc.custom_return_against_for_einvoice:
             document_references.append({
-                "id": sales_invoice_doc.custom_return_against_for_einvoice,
-                "issue_date": "",
+                "document_identifier": sales_invoice_doc.custom_return_against_for_einvoice,
             })
     invoice = {
         "document_identifier": sales_invoice_doc.name,
@@ -864,6 +872,9 @@ def build_uae_invoice_json(invoice_number):
         "flags": get_invoice_transaction_metadata(sales_invoice_doc)
     }
     payment_means = get_payment_means(sales_invoice_doc)
+    for key in ("due_date", "tax_point_date"):
+        if invoice.get(key) is None:
+            invoice.pop(key, None)
     if payment_means:
         invoice["payment_means"] = payment_means
     invoice = add_credit_note_details(sales_invoice_doc, invoice)
