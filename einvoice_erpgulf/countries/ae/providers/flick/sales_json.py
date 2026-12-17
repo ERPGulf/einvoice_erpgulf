@@ -508,8 +508,14 @@ def get_item_data(sales_invoice_doc, vat_rate):
         commodity_code = (item_type or "").split(" - ")[0].strip() or None   # "G" / "S" / "B"
         if commodity_code == "G":
             sac_code = None
+            if not hs_code:
+                commodity_code = None
         elif commodity_code == "S":
             hs_code = None
+            if not sac_code:
+                commodity_code = None
+        elif commodity_code == "B" and not (hs_code or sac_code):
+            commodity_code = None
 
         # If any item has an item tax template, enforce it for all
         if any_item_tax_template and not item.item_tax_template:
