@@ -495,7 +495,7 @@ def get_item_data(sales_invoice_doc, vat_rate):
         # Invoice line
         invoice_line = {
             "id": str(idx),
-            "note": "Please check the invoice",
+            # "note": "Please check the invoice",
             "quantity": str(item.qty),
             "uom": uom_code,
             "line_extension_amount": str(r2(net)),
