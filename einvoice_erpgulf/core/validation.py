@@ -74,10 +74,10 @@ def get_address_required_fields():
     return [
         ("address_line1", _("Address Line 1")),
         ("city", _("City")),
-        ("pincode", _("Postal Code")),
+        # ("pincode", _("Postal Code")),
         ("country", _("Country")),
-        ("email_id", _("Email Address")),
-        ("phone", _("Phone")),
+        # ("email_id", _("Email Address")),
+        # ("phone", _("Phone")),
     ]
 
 def validate_party_address(doc):
