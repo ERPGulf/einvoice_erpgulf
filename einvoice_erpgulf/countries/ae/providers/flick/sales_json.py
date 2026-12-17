@@ -405,12 +405,12 @@ def validate_receiving_party_fields(
     #     errors.append("IBR-144-ae: Country subdivision / Emirate (IBT-054) MUST be provided in customer address")
     if address_data.country != "United Arab Emirates" and address_data.emirate:
         errors.append("IBR-144-ae: Emirate should only be provided for the United Arab Emirates.")
-    if not address_data.pincode:
-        errors.append("IBR-144-ae: Postal zone (IBT-056) MUST be provided in customer address")
+    # if not address_data.pincode:
+    #     errors.append("IBR-144-ae: Postal zone (IBT-056) MUST be provided in customer address")
     if not address_data.country:
         errors.append("IBR-008: Country code (IBT-055) MUST be provided in customer address")
-    if not address_data.email_id:
-        errors.append("IBR-011: Electronic email id (IBT-049) MUST be provided in customer address")
+    # if not address_data.email_id:
+    #     errors.append("IBR-011: Electronic email id (IBT-049) MUST be provided in customer address")
     if is_credit_note or is_out_of_scope:
         if not customer_doc.custom_trade_license_number:
             errors.append(
@@ -459,42 +459,65 @@ def get_item_data(sales_invoice_doc, vat_rate):
         if item.qty <= 0 and not sales_invoice_doc.is_return:
             frappe.throw(_(f"Invoiced quantity must be greater than zero for item {item.item_name}"))
 
-        if not item.custom_item_type_codes:
-            frappe.throw(_("Item type (Goods / Services / Both) missing for item{0}", [item.item_name]))
-        if item.custom_item_type_codes == "G - Goods" and not item.custom_hs_code_:
-            frappe.throw(_("HS code missing for item{0}", [item.item_name]))
+        # if not item.custom_item_type_codes:
+        #     frappe.throw(_("Item type (Goods / Services / Both) missing for item{0}", [item.item_name]))
+        # if item.custom_item_type_codes == "G - Goods" and not item.custom_hs_code_:
+        #     frappe.throw(_("HS code missing for item{0}", [item.item_name]))
 
-        if item.custom_item_type_codes == "S - Services" and not item.custom_sac_code:
-            frappe.throw(_("SAC code missing for item{0}", [item.item_name]))
+        # if item.custom_item_type_codes == "S - Services" and not item.custom_sac_code:
+        #     frappe.throw(_("SAC code missing for item{0}", [item.item_name]))
 
-        if item.custom_item_type_codes == "B - Both" and (not item.custom_hs_code_ or not item.custom_sac_code):
-            frappe.throw(_("HS/SAC code missing for item{0}", [item.item_name]))
+        # if item.custom_item_type_codes == "B - Both" and (not item.custom_hs_code_ or not item.custom_sac_code):
+        #     frappe.throw(_("HS/SAC code missing for item{0}", [item.item_name]))
+                # Item type / HS / SAC are optional for Flick. Take them from the invoice row,
+        # falling back to the Item master (covers codes added to the Item later).
+        item_type, hs_code, sac_code = item.get("custom_item_type_codes"), item.get("custom_hs_code_"), item.get("custom_sac_code")
+        if not (item_type and (hs_code or sac_code)):
+            master = frappe.db.get_value(
+                "Item", item.item_code,
+                ["custom_item_type_codes", "custom_hs_code_", "custom_sac_code"], as_dict=True,
+            ) or {}
+            item_type = item_type or master.get("custom_item_type_codes")
+            hs_code = hs_code or master.get("custom_hs_code_")
+            sac_code = sac_code or master.get("custom_sac_code")
+
+        # If any item has an item tax template, enforce it for all
+        # if any_item_tax_template and not item.item_tax_template:
+        #     frappe.throw(_("Item {item.item_name} must have an Item Tax Template because other items have one."))
+
+        # # Classification & commodity
+        # if item.custom_item_type_codes == "G - Goods":
+        #     classification_code = item.custom_hs_code_
+        #     hs_code = item.custom_hs_code_
+        #     sac_code = None
+        #     commodity_code = "G"
+        # elif item.custom_item_type_codes == "S - Services":
+        #     classification_code = item.custom_sac_code
+        #     hs_code = None
+        #     sac_code = item.custom_sac_code
+        #     commodity_code = "S"
+        # elif item.custom_item_type_codes == "B - Both":
+        #     classification_code = item.custom_hs_code_  # HS primary
+        #     hs_code = item.custom_hs_code_
+        #     sac_code = item.custom_sac_code
+        #     commodity_code = "B"
+
+        # # Amounts
+        # net = Decimal(str(item.net_amount))   # excl. VAT: same as amount when exclusive, VAT removed when inclusive
+        
+        commodity_code = (item_type or "").split(" - ")[0].strip() or None   # "G" / "S" / "B"
+        if commodity_code == "G":
+            sac_code = None
+        elif commodity_code == "S":
+            hs_code = None
 
         # If any item has an item tax template, enforce it for all
         if any_item_tax_template and not item.item_tax_template:
-            frappe.throw(_("Item {item.item_name} must have an Item Tax Template because other items have one."))
-
-        # Classification & commodity
-        if item.custom_item_type_codes == "G - Goods":
-            classification_code = item.custom_hs_code_
-            hs_code = item.custom_hs_code_
-            sac_code = None
-            commodity_code = "G"
-        elif item.custom_item_type_codes == "S - Services":
-            classification_code = item.custom_sac_code
-            hs_code = None
-            sac_code = item.custom_sac_code
-            commodity_code = "S"
-        elif item.custom_item_type_codes == "B - Both":
-            classification_code = item.custom_hs_code_  # HS primary
-            hs_code = item.custom_hs_code_
-            sac_code = item.custom_sac_code
-            commodity_code = "B"
+            frappe.throw(_("Item {0} must have an Item Tax Template because other items have one.").format(item.item_name))
 
         # Amounts
-        net = Decimal(str(item.net_amount))   # excl. VAT: same as amount when exclusive, VAT removed when inclusive
+        net = Decimal(str(item.net_amount))
         total_net += net
-
         # Determine VAT category and percentage
         if item.item_tax_template:
             item_tax_template = frappe.get_doc("Item Tax Template", item.item_tax_template)
@@ -540,7 +563,8 @@ def get_item_data(sales_invoice_doc, vat_rate):
             "accounting_cost": item.cost_center,
             "name": item.item_name,
             "description": item.description or item.item_name,
-            "commodity_code": commodity_code,
+            # "commodity_code": commodity_code,
+            **({"commodity_code": commodity_code} if commodity_code else {}),
             **({"hs_code": hs_code} if hs_code else {}),
             **({"sac_code": sac_code} if sac_code else {}),
             "tax_category": get_vat_category_code(vat_category),
@@ -668,7 +692,9 @@ def add_credit_note_details(invoice_doc, invoice_json):
     if not invoice_doc.is_return:
         return invoice_json
 
-    raw_value = invoice_doc.custom_credit_note_reason_code 
+    raw_value = invoice_doc.custom_credit_note_reason_code or ""
+    if not raw_value:
+        frappe.throw(_("Please select a Credit Note Reason Code on {0}.").format(invoice_doc.name)) 
 
     # Split code and reason from "DL8.61.1.A-Cancellation" format
     if "-" in raw_value:
@@ -726,11 +752,11 @@ def build_uae_invoice_json(invoice_number):
     transaction_code = get_transaction_type_code(sales_invoice_doc)
     is_ftz = transaction_code and transaction_code.startswith("1")
     validate_receiving_party_fields(sales_invoice_doc,customer_doc,address_data,transaction_code)
-    if not address_data.phone:
-        frappe.throw(
-            _("Phone is missing in Customer Address <b>{0}</b>. Please add a phone number and submit again.").format(address_data.name),
-            title=_("Customer Phone Required"),
-        )
+    # if not address_data.phone:
+    #     frappe.throw(
+    #         _("Phone is missing in Customer Address <b>{0}</b>. Please add a phone number and submit again.").format(address_data.name),
+    #         title=_("Customer Phone Required"),
+    #     )
     receiving_party = {
                 "trade_name":  customer_doc.customer_name,
                 "peppol_id": format_peppol_id(customer_doc.custom_peppol_id or customer_doc.tax_id),
@@ -754,7 +780,8 @@ def build_uae_invoice_json(invoice_number):
                 "contact_telephone": address_data.phone ,
                 "contact_email": address_data.email_id,
     }
-    
+    # Optional fields (phone, email, PO Box, address line 2...) are left out when empty
+    receiving_party = {k: v for k, v in receiving_party.items() if v not in (None, "")}
     identifiers = {}
 
     if customer_doc.tax_id:
@@ -872,7 +899,7 @@ def build_uae_invoice_json(invoice_number):
         "flags": get_invoice_transaction_metadata(sales_invoice_doc)
     }
     payment_means = get_payment_means(sales_invoice_doc)
-    for key in ("due_date", "tax_point_date"):
+    for key in ("due_date", "tax_point_date", "invoice_period", "note"):
         if invoice.get(key) is None:
             invoice.pop(key, None)
     if payment_means:
