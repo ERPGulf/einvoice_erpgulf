@@ -231,64 +231,90 @@ def get_due_date(sales_invoice_doc, issue_date):
             frappe.throw(_("Payment Due Date must be equal to or after the Issue Date"))
     return due_date.strftime("%Y-%m-%d")
 
+# def get_invoice_period(sales_invoice_doc):
+#     """
+#     IBG-14 / UAE compliant InvoicePeriod resolver
+#     """
+#     ALLOWED_DESCRIPTION_CODES = {
+#         "DLY", "WKY", "Q15", "MTH", "Q45",
+#         "Q60", "QTR", "YRL", "HYR", "OTH"
+#     }
+#     # start_date = sales_invoice_doc.posting_date
+#     # end_date = sales_invoice_doc.due_date
+#     start_date = sales_invoice_doc.posting_date
+#     end_date = sales_invoice_doc.due_date
+
+#     if start_date and end_date and getdate(end_date) < getdate(start_date):
+#         if sales_invoice_doc.get("is_pos"):
+#             end_date = start_date  # paid at the counter: period is the day of issue
+#         else:
+#             frappe.throw(_("Invoice Period End Date (Payment Due Date) cannot be before the Posting Date."))
+#     description_code = sales_invoice_doc.custom_frequency_billing_code_list
+#     if start_date and end_date and not description_code:
+#         frappe.throw(_(
+#             "Please select a Frequency of Billing (Invoice Period Description Code)"
+#         ))
+#     if description_code and description_code not in ALLOWED_DESCRIPTION_CODES:
+#         frappe.throw(_(
+#             f"Invalid Invoice Period Description Code: {description_code}"
+#         ))
+#     if end_date and not start_date:
+#         frappe.throw(_(             
+#             "Invoice Period Start Date is mandatory when End Date is provided"
+#         ))
+
+#     if getattr(sales_invoice_doc, "custom_invoice_transaction_type_code", None) == "X1XXXXX : Deemed supply transaction":
+#         if not start_date or not end_date or not description_code:
+#             frappe.throw(_(
+#                 "Invoice Period (Start Date, End Date and Frequency) "
+#                 "is mandatory for Summary Invoices"
+#             ))
+#     if not start_date and not end_date:
+#         return None
+
+    # return {
+    #     "start_date": start_date.strftime("%Y-%m-%d") if start_date else None,
+    #     "end_date": end_date.strftime("%Y-%m-%d") if end_date else None,
+    #     "description_code": description_code
+    # }
 def get_invoice_period(sales_invoice_doc):
-    """
-    IBG-14 / UAE compliant InvoicePeriod resolver
-    """
-    ALLOWED_DESCRIPTION_CODES = {
-        "DLY", "WKY", "Q15", "MTH", "Q45",
-        "Q60", "QTR", "YRL", "HYR", "OTH"
-    }
-    # start_date = sales_invoice_doc.posting_date
-    # end_date = sales_invoice_doc.due_date
-    start_date = sales_invoice_doc.posting_date
-    end_date = sales_invoice_doc.due_date
+    """IBG-14: sent only when service From/To dates are entered on the invoice.
+    Mandatory for summary (XXX1XXX) and continuous supply (XXXX1XX) invoices."""
+    ALLOWED_DESCRIPTION_CODES = {"DLY", "WKY", "Q15", "MTH", "Q45", "Q60", "QTR", "YRL", "HYR", "OTH"}
+    start_date = sales_invoice_doc.get("from_date")
+    end_date = sales_invoice_doc.get("to_date")
+    description_code = sales_invoice_doc.get("custom_frequency_billing_code_list")
+    tx = (sales_invoice_doc.get("custom_invoice_transaction_type_code") or "").split(":")[0].strip()
+    period_required = tx in ("XXX1XXX", "XXXX1XX")
 
-    if start_date and end_date and getdate(end_date) < getdate(start_date):
-        if sales_invoice_doc.get("is_pos"):
-            end_date = start_date  # paid at the counter: period is the day of issue
-        else:
-            frappe.throw(_("Invoice Period End Date (Payment Due Date) cannot be before the Posting Date."))
-    description_code = sales_invoice_doc.custom_frequency_billing_code_list
-    if start_date and end_date and not description_code:
-        frappe.throw(_(
-            "Please select a Frequency of Billing (Invoice Period Description Code)"
-        ))
-    if description_code and description_code not in ALLOWED_DESCRIPTION_CODES:
-        frappe.throw(_(
-            f"Invalid Invoice Period Description Code: {description_code}"
-        ))
-    if end_date and not start_date:
-        frappe.throw(_(             
-            "Invoice Period Start Date is mandatory when End Date is provided"
-        ))
-
-    if getattr(sales_invoice_doc, "custom_invoice_transaction_type_code", None) == "X1XXXXX : Deemed supply transaction":
-        if not start_date or not end_date or not description_code:
-            frappe.throw(_(
-                "Invoice Period (Start Date, End Date and Frequency) "
-                "is mandatory for Summary Invoices"
-            ))
     if not start_date and not end_date:
+        if period_required:
+            frappe.throw(_("From Date and To Date (Invoice Period) are mandatory for summary / continuous supply invoices."))
         return None
+    if not (start_date and end_date):
+        frappe.throw(_("Please enter both From Date and To Date for the Invoice Period."))
+    if getdate(end_date) < getdate(start_date):
+        frappe.throw(_("Invoice Period To Date cannot be before From Date."))
+    if not description_code:
+        frappe.throw(_("Please select a Frequency of Billing (Invoice Period Description Code)."))
+    if description_code not in ALLOWED_DESCRIPTION_CODES:
+        frappe.throw(_("Invalid Invoice Period Description Code: {0}").format(description_code))
 
     return {
-        "start_date": start_date.strftime("%Y-%m-%d") if start_date else None,
-        "end_date": end_date.strftime("%Y-%m-%d") if end_date else None,
-        "description_code": description_code
+        "start_date": getdate(start_date).strftime("%Y-%m-%d"),
+        "end_date": getdate(end_date).strftime("%Y-%m-%d"),
+        "description_code": description_code,
     }
-
 def get_invoice_notes(sales_invoice_doc):
-    """
-    IBT-022 / ibr-160-ae compliant Invoice Note resolver
-    """
-    frequency_code = sales_invoice_doc.custom_frequency_billing_code_list
-    invoice_note = getattr(sales_invoice_doc, "custom_invoice_note", None)
+    """IBT-022 / ibr-160-ae Invoice Note. A credit note never carries the
+    original invoice's "Tax Invoice" text."""
+    frequency_code = sales_invoice_doc.get("custom_frequency_billing_code_list")
+    invoice_note = (sales_invoice_doc.get("custom_invoice_note") or "").strip()
+    if sales_invoice_doc.is_return and invoice_note.lower() in ("", "tax invoice"):
+        invoice_note = "Credit Note"
     if frequency_code == "OTH" and not invoice_note:
-        frappe.throw(_(
-            "Invoice Note (IBT-022) is mandatory when Frequency of Billing is 'OTH'"
-        ))
-    return invoice_note
+        frappe.throw(_("Invoice Note (IBT-022) is mandatory when Frequency of Billing is 'OTH'"))
+    return invoice_note or None
 
 def get_issue_time(sales_invoice_doc):
     """IBT-010 / ibr-128-ae compliant Issue Time resolver.
@@ -562,7 +588,7 @@ def get_item_data(sales_invoice_doc, vat_rate):
         uom_code = UOM_CODES.get((item.uom or "").strip().lower(), "H87")
         invoice_line = {
             "id": str(idx),
-            "note": "Please check the invoice",
+            # "note": "Please check the invoice",
             "quantity": str(item.qty),
             "uom": uom_code,
             "line_extension_amount": str(r2(net)),
