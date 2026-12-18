@@ -434,6 +434,8 @@ def validate_receiving_party_fields(
     #     errors.append("IBR-144-ae: Country subdivision / Emirate (IBT-054) MUST be provided in customer address")
     if address_data.country != "United Arab Emirates" and address_data.emirate:
         errors.append("IBR-144-ae: Emirate should only be provided for the United Arab Emirates.")
+    if address_data.country != "United Arab Emirates" and not (address_data.state or "").strip():
+        errors.append("IBR-144-ae: State / Province MUST be provided in customer address for non-UAE customers")
     # if not address_data.pincode:
     #     errors.append("IBR-144-ae: Postal zone (IBT-056) MUST be provided in customer address")
     if not address_data.country:
@@ -800,7 +802,11 @@ def build_uae_invoice_json(invoice_number):
                 "additional_street_address": address_data.address_line2,
                 "postal_zone": address_data.pincode,
                 # "emirates_code": address_data.emirate,
-                "emirates_code" : get_uae_emirate_code(address_data.emirate),
+                "emirates_code": (
+                    get_uae_emirate_code(address_data.emirate)
+                    if country_code1 == "AE"
+                    else (address_data.state or "").strip() or None
+                ),
                 # "additional_address_lines":  address_data.address_line2,
                 "country_code": country_code1 ,
                 "vat_number": customer_doc.tax_id ,
