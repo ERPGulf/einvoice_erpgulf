@@ -1633,7 +1633,7 @@
         "name": "Sales Invoice-custom_frequency_billing_code_list",
         "no_copy": 0,
         "non_negative": 0,
-        "options": "DLY\nWKY\nQ15\nMTH\nQ45\nQ60\nQTR\nHYR\nYRL\nOTH\n",
+        "options": "\nDLY\nWKY\nQ15\nMTH\nQ45\nQ60\nQTR\nHYR\nYRL\nOTH\n",
         "permlevel": 0,
         "placeholder": null,
         "precision": "",
