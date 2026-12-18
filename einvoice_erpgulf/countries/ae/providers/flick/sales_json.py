@@ -748,7 +748,39 @@ def add_credit_note_details(invoice_doc, invoice_json):
     })
     
     return invoice_json
-
+def get_delivery(sales_invoice_doc, transaction_code):
+    """IBG-13 Delivery. Sent for export invoices (ibr-152-ae): deliver-to address
+    from the Shipping Address, else the Customer Address."""
+    if transaction_code != "XXXXXXX1":
+        return None
+    addr_name = sales_invoice_doc.get("shipping_address_name") or sales_invoice_doc.get("customer_address")
+    if not addr_name:
+        frappe.throw(_("Export invoices need a delivery address. Please set a Shipping Address on the invoice."))
+    addr = frappe.get_doc("Address", addr_name)
+    country_code = country_code_mapping().get((addr.country or "").lower(), "AE")
+    subdivision = (
+        get_uae_emirate_code(addr.emirate) if country_code == "AE"
+        else (addr.state or "").strip() or None
+    )
+    if country_code != "AE":
+        missing = [label for label, val in (
+            ("Address Line 1", addr.address_line1),
+            ("City", addr.city),
+            ("State / Province", subdivision),
+        ) if not val]
+        if missing:
+            frappe.throw(_("Export delivery address <b>{0}</b> is missing: {1}").format(addr.name, ", ".join(missing)))
+    out = {
+        "actual_delivery_date": str(sales_invoice_doc.posting_date),
+        "street_address": addr.address_line1,
+        "additional_street_address": addr.address_line2,
+        "city_address": addr.city,
+        "postal_zone": addr.pincode,
+        "emirates_code": subdivision,
+        "country_code": country_code,
+        "recipient_name": sales_invoice_doc.get("customer_name"),
+    }
+    return {k: v for k, v in out.items() if v not in (None, "")}
 
 def build_uae_invoice_json(invoice_number):
     """Builds the UAE / PEPPOL compliant JSON invoice payload from the Sales Invoice document."""
@@ -946,6 +978,9 @@ def build_uae_invoice_json(invoice_number):
     if payment_means:
         invoice["payment_means"] = payment_means
     invoice = add_credit_note_details(sales_invoice_doc, invoice)
+    delivery = get_delivery(sales_invoice_doc, transaction_code)
+    if delivery:
+        invoice["delivery"] = delivery
     exchange_rate = get_currency_exchange_rate(sales_invoice_doc)
     if exchange_rate is not None:
         invoice["currency_exchange_rate"] = exchange_rate
