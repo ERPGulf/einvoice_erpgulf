@@ -801,7 +801,7 @@ def build_uae_invoice_json(invoice_number):
                 "postal_zone": address_data.pincode,
                 # "emirates_code": address_data.emirate,
                 "emirates_code" : get_uae_emirate_code(address_data.emirate),
-                "additional_address_lines":  address_data.address_line2,
+                # "additional_address_lines":  address_data.address_line2,
                 "country_code": country_code1 ,
                 "vat_number": customer_doc.tax_id ,
                 "legal_name":  customer_doc.customer_name,
