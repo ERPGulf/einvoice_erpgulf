@@ -307,7 +307,7 @@ def get_invoice_period(sales_invoice_doc):
         "end_date": getdate(end_date).strftime("%Y-%m-%d"),
         "description_code": code,
     }
-    
+
 def get_invoice_notes(sales_invoice_doc):
     """IBT-022 / ibr-160-ae Invoice Note. A credit note never carries the
     original invoice's "Tax Invoice" text."""
@@ -890,7 +890,7 @@ def build_uae_invoice_json(invoice_number):
         "document_type": get_invoice_type_code(sales_invoice_doc),
         "note":get_invoice_notes(sales_invoice_doc),
 
-        "tax_point_date":get_tax_point_date(sales_invoice_doc), #this feild is optional and having confus
+        # "tax_point_date":get_tax_point_date(sales_invoice_doc), #this feild is optional and having confus
         
         "document_currency":get_document_currency(sales_invoice_doc),
         # "currency_exchange_rate" :get_currency_exchange_rate(sales_invoice_doc),
