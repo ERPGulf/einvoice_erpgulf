@@ -20,8 +20,8 @@ on the first sandbox run:
 Settings: Auth Type "api_key", API Key = the ClearTax client secret,
 Participant ID = 0235:<10-digit TIN>, Base URL as above.
 
-The PINT-AE document is the one the A-Cube adapter builds (same country, same
-rules); this module only converts it to ClearTax's JSON.
+The PINT-AE document comes from countries/ae/pint_ae.py, as for A-Cube; this
+module only converts it to ClearTax's JSON.
 """
 
 import base64
@@ -35,7 +35,7 @@ from frappe.utils.synchronization import filelock
 from lxml import etree
 
 from einvoice_erpgulf.core.base import BaseAdapter
-from einvoice_erpgulf.countries.ae.providers.acube.adapter import ACubeAdapter
+from einvoice_erpgulf.countries.ae.pint_ae import build_pint_ae
 
 TIMEOUT = 60
 TOKEN_PATH = "/integration/v1/authz/token"
@@ -235,7 +235,7 @@ class ClearTaxAdapter(BaseAdapter):
 
 	# ---------------------------------------------------------- send
 	def build_payload(self, doc):
-		xml = ACubeAdapter(self.settings, self.profile).build_pint_ae(doc)
+		xml = build_pint_ae(self, doc)
 		document = to_cleartax_document(xml, doc)
 		return document, {
 			"documents": [{

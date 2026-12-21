@@ -160,7 +160,7 @@ class TestCalls(unittest.TestCase):
 		self.assertEqual((parsed["success"], parsed["document_id"]), (True, "d-9"))
 
 	def test_payload_envelope_is_base64_json(self):
-		with mock.patch.object(ct.ACubeAdapter, "build_pint_ae", return_value=INVOICE):
+		with mock.patch.object(ct, "build_pint_ae", return_value=INVOICE):
 			document, payload = self.a.build_payload(doc())
 		self.assertEqual(payload["schema"], "CLEAR_UNIFIED_SCHEMA")
 		sent = payload["documents"][0]
