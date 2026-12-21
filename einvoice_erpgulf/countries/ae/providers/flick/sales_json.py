@@ -776,7 +776,7 @@ def get_delivery(sales_invoice_doc, transaction_code):
         "additional_street_address": addr.address_line2,
         "city_address": addr.city,
         "postal_zone": addr.pincode,
-        "emirates_code": subdivision,
+        "country_subdivision_code": subdivision,
         "country_code": country_code,
         "recipient_name": sales_invoice_doc.get("customer_name"),
     }
