@@ -748,9 +748,11 @@ def add_credit_note_details(invoice_doc, invoice_json):
     })
     
     return invoice_json
+
 def get_delivery(sales_invoice_doc, transaction_code):
     """IBG-13 Delivery. Sent for export invoices (ibr-152-ae): deliver-to address
-    from the Shipping Address, else the Customer Address."""
+    from the Shipping Address, else the Customer Address.
+    Flick shape: delivery.actual_delivery_date + delivery.address{...}."""
     if transaction_code != "XXXXXXX1":
         return None
     addr_name = sales_invoice_doc.get("shipping_address_name") or sales_invoice_doc.get("customer_address")
@@ -770,17 +772,19 @@ def get_delivery(sales_invoice_doc, transaction_code):
         ) if not val]
         if missing:
             frappe.throw(_("Export delivery address <b>{0}</b> is missing: {1}").format(addr.name, ", ".join(missing)))
-    out = {
-        "actual_delivery_date": str(sales_invoice_doc.posting_date),
+
+    address = {
         "street_address": addr.address_line1,
         "additional_street_address": addr.address_line2,
         "city_address": addr.city,
         "postal_zone": addr.pincode,
-        "country_subdivision_code": subdivision,
+        "emirates_code": subdivision,
         "country_code": country_code,
-        "recipient_name": sales_invoice_doc.get("customer_name"),
     }
-    return {k: v for k, v in out.items() if v not in (None, "")}
+    return {
+        "actual_delivery_date": str(sales_invoice_doc.posting_date),
+        "address": {k: v for k, v in address.items() if v not in (None, "")},
+    }
 
 def build_uae_invoice_json(invoice_number):
     """Builds the UAE / PEPPOL compliant JSON invoice payload from the Sales Invoice document."""
