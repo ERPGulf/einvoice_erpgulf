@@ -1,5 +1,9 @@
 import frappe
-from frappe.utils.modules import get_modules_from_all_apps_for_user
+
+try:
+    from frappe.utils.modules import get_modules_from_all_apps_for_user
+except ImportError:  # Frappe v14/v15 keep it in frappe.config
+    from frappe.config import get_modules_from_all_apps_for_user
 from frappe.utils.user import is_website_user
 
 
