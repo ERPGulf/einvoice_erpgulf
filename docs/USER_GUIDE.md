@@ -52,7 +52,7 @@ On every **Customer** and **Supplier** you invoice electronically:
 | Field | Notes |
 | --- | --- |
 | Tax ID | Their TRN. |
-| Peppol ID | Their Peppol participant ID. Required by Marmin for every party; recommended everywhere. |
+| Peppol ID | Their Peppol participant ID. Required by Marmin for every party; recommended everywhere. With any ASP, a party needs a Peppol ID or a Tax ID (from which the Peppol ID is derived), or submit is refused. |
 | Legal Registration Identifier Type | *Commercial/Trade license*, *Emirates ID*, *Passport* or *Cabinet decision*. |
 | Trade License Number, Legal Registration Authority | Shown when the type is *Commercial/Trade license*. |
 | FZ Beneficiary ID | Free-zone beneficiary ID where applicable. |
@@ -181,6 +181,7 @@ For support, send the invoice name, its *Submit Response* or *Document Status Re
 | Address {0} has no recognised Country / needs a recognised UAE emirate | Party or company address incomplete | Fill Country and Emirate on the Address |
 | Invalid VAT Category: … | VAT Category left blank or an unexpected value | Pick one of S, Z, E, AE, O, N |
 | Customer/Supplier … has no PEPPOL ID | Marmin requires a Peppol ID on every party | Fill Peppol ID on the Customer/Supplier |
+| Customer/Supplier … has no Peppol ID or Tax ID, so the e-invoice has no address to be delivered to | The party has neither a Peppol ID nor a Tax ID, so there is no Peppol endpoint. The invoice is not submitted | Fill *Peppol ID* or *Tax ID* on the Customer/Supplier and submit again. For a walk-in customer tick *Is B2C Customer* instead |
 | E-Invoice processing failed: … | The ASP call raised an error after the invoice was submitted | Read the message; fix the data; use *Send Invoice* to resend |
 | … is not supported by {provider} | The button you pressed is not offered by this ASP (e.g. PDF download) | Nothing to fix; use the ASP portal for that document |
 | Failed to fetch document XML/PDF: XML not generated for document … | Documents are produced after reporting; not ready yet | Wait for the scheduler or try again later |
