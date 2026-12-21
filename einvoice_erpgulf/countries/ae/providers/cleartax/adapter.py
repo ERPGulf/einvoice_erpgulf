@@ -161,6 +161,7 @@ def map_status(body):
 
 
 class ClearTaxAdapter(BaseAdapter):
+	AUTH_TYPE = "api_key"  # API Key = the ClearTax client secret
 	AUTO_FETCH_DOCUMENTS_ON_SUBMIT = False  # no XML / PDF download endpoint known
 	# "delivered" is not final here: keep polling until the FTA accepts the report
 	FINAL_REPORTING_STATUSES = ("reported", "rejected", "failed")

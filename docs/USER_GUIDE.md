@@ -28,13 +28,13 @@ Open **Company** → your company → tab *UAE E-invoicing* (or scroll to the cu
 | --- | --- |
 | Company, Provider | Provider must be exactly the name chosen on Company. |
 | Enabled | Tick. Submissions use the enabled row for the company. |
-| Auth Type | As your ASP's onboarding notes say (`oauth2` for Flick, Marmin and Suntech; `api_key` for ClearTax). |
+| Auth Type | As your ASP's onboarding notes say (`oauth2` for the three current ASPs). |
 | Client ID / Client Secret | From the ASP's portal. Copy without trailing spaces; a trailing space produces a 401 with an empty body. |
 | Participant ID | Your Peppol ID as registered with the ASP (`0235:` + 10-digit TIN, or the TIN alone). |
 | Base URL | The ASP's sandbox or production API root. *Base URL Override* is only for support cases. |
 | Webhook Secret | Marmin and Suntech: the secret used to verify incoming webhooks. |
 | TRN | ClearTax only, and only if ClearTax asks for it: sent as `x-clear-trn`. |
-| API Key | ClearTax: the *client secret* from the ClearTax portal. The app exchanges it for an access token; asking ClearTax for a new token revokes the old one, so use one settings row per ClearTax account. Base URL for the sandbox is `https://api-sandbox.mea.cleartax.com`. |
+| API Key | ClearTax (Auth Type `api_key`): the *client secret* from the ClearTax portal. The app exchanges it for an access token; asking ClearTax for a new token revokes the old one, so use one settings row per ClearTax account. Base URL for the sandbox is `https://api-sandbox.mea.cleartax.com`. |
 
 Save, then use the **E-Invoicing** button group:
 
