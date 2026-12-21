@@ -54,7 +54,8 @@ def validate_accredited_service_provider(doc, method=None):
     assert_provider_registered(provider, company=doc.company)
 
     # Country rules (profile.validate_document) before anything is sent.
-    get_profile_for_country(company_doc.country).validate_document(doc)
+    profile = get_profile_for_country(company_doc.country)
+    profile.validate_document(doc)
 
     has_settings = frappe.db.exists(
         "E-Invoice Provider Settings",
@@ -66,7 +67,35 @@ def validate_accredited_service_provider(doc, method=None):
             "Set up its credentials before submitting e-invoices."
         ).format(provider, doc.company))
 
+    validate_party_endpoint(doc, profile)
     validate_party_address(doc)
+
+
+def validate_party_endpoint(doc, profile):
+    """The buyer (Sales) / supplier (Purchase, self-billed) must have a Peppol ID
+    or a Tax ID to route the invoice to; without one most adapters build an
+    invoice with no EndpointID, which the provider or tax authority rejects."""
+    if doc.doctype == "Sales Invoice":
+        party_type, party = "Customer", doc.customer
+        if frappe.db.get_value("Customer", party, "custom_is_b2c_customer"):
+            return
+    else:
+        party_type, party = "Supplier", doc.supplier
+
+    # A deemed supply (BTAE-02 flag 2) goes to the tax authority's notional participant.
+    flags = getattr(profile, "transaction_type_flags", None)
+    if flags and flags(doc)[1:2] == "1":
+        return
+
+    peppol_id, tax_id = frappe.db.get_value(party_type, party, ["custom_peppol_id", "tax_id"]) or (None, None)
+    if profile.endpoint(peppol_id)[0] or profile.endpoint_id_from_tax_id(tax_id):
+        return
+
+    frappe.throw(
+        _("{0} <b>{1}</b> has no Peppol ID or Tax ID, so the e-invoice has no address to be delivered to. "
+          "Set one on the {0} before submitting.").format(_(party_type), party),
+        title=_("Peppol ID or Tax ID Required"),
+    )
 
 
 
