@@ -28,7 +28,7 @@ Open **Company** → your company → tab *UAE E-invoicing* (or scroll to the cu
 | --- | --- |
 | Company, Provider | Provider must be exactly the name chosen on Company. |
 | Enabled | Tick. Submissions use the enabled row for the company. |
-| Auth Type | As your ASP's onboarding notes say (`oauth2` for the three current ASPs). |
+| Auth Type | Filled in when you choose the Provider, for ASPs that use one method (`oauth2` for Marmin and Suntech, `basic` for A-Cube). For Flick and KGRN pick what their onboarding notes say. |
 | Client ID / Client Secret | From the ASP's portal. Copy without trailing spaces; a trailing space produces a 401 with an empty body. |
 | Participant ID | Your Peppol ID as registered with the ASP (`0235:` + 10-digit TIN, or the TIN alone). |
 | Base URL | The ASP's sandbox or production API root. *Base URL Override* is only for support cases. |
