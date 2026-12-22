@@ -813,7 +813,9 @@ def build_uae_invoice_json(invoice_number):
         "document_currency":get_document_currency(sales_invoice_doc),
         # "currency_exchange_rate" :get_currency_exchange_rate(sales_invoice_doc),
         # "accounting_cost":  sales_invoice_doc.cost_center,
-        "buyer_reference": get_icv_code(invoice_number),
+        "buyer_reference": next(
+            (i.purchase_order for i in sales_invoice_doc.items if i.get("purchase_order")), None
+        ) or get_icv_code(invoice_number),
         "invoice_period": get_invoice_period(sales_invoice_doc),#wrote a function but incode transaction code list need to check
         # "order_reference": {   #OPTIONAL
         #     "id": "PO-001/23",

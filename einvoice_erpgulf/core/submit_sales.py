@@ -55,7 +55,8 @@ def generate_and_send_einvoice(doc, method=None):
         return
     if not frappe.db.get_value("Company", doc.company, "custom_einvoice_enabled"):
         return  # e-invoicing is switched off for this company
-
+    if method == "on_submit" and not doc.get("custom_submit_to_fta"):
+        return  # "Submit To FTA" unticked: normal submit, send later with the E-Invoice button
     try:
         settings = get_active_provider_settings(doc.company)
         adapter = get_adapter(settings)
@@ -160,10 +161,12 @@ def bulk_send_invoices(invoices: list | str):
                 continue
 
             if doc.docstatus == 0 and company_doc.custom_einvoice_enabled == 1:
+                doc.custom_submit_to_fta = 1
                 doc.submit()
                 success.append(invoice)
 
             elif doc.docstatus == 1 and company_doc.custom_einvoice_enabled == 1:
+                doc.db_set("custom_submit_to_fta", 1)
                 generate_and_send_einvoice(doc)
                 success.append(invoice)
 
@@ -176,3 +179,15 @@ def bulk_send_invoices(invoices: list | str):
         "skipped": skipped,
         "failed": failed
     }
+@frappe.whitelist(methods=["POST"])
+def send_einvoice(invoice_name: str):
+    """Send Invoice button. The user must be allowed to submit this invoice."""
+    from einvoice_erpgulf.core.permissions import load_invoice
+    from einvoice_erpgulf.core.validation import validate_accredited_service_provider
+
+    doc = load_invoice("Sales Invoice", invoice_name, "submit")
+    if doc.docstatus != 1:
+        frappe.throw(_("Submit the invoice first."))
+    validate_accredited_service_provider(doc)   # checks skipped at submit run now
+    doc.db_set("custom_submit_to_fta", 1)
+    generate_and_send_einvoice(doc)

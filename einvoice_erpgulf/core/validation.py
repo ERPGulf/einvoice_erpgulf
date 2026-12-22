@@ -39,6 +39,8 @@ def block_cancel_if_reported(doc, method=None):
 
 def validate_accredited_service_provider(doc, method=None):
     """Runs before a Sales/Purchase Invoice is submitted. """
+    if doc.doctype == "Sales Invoice" and method == "before_submit" and not doc.get("custom_submit_to_fta"):
+        return  # normal submit; checks run when the E-Invoice button sends it
     company_doc = frappe.get_doc("Company", doc.company)
 
     if not company_doc.custom_einvoice_enabled:
