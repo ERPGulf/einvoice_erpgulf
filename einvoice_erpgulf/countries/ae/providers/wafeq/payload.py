@@ -465,6 +465,20 @@ def add_scenarios(body, doc, party, party_body, lines, profile):
 	body["transaction_type_code"] = "".join(flags)
 
 
+def _iban_for(doc):
+	"""The company account in the invoice's currency, else its default account."""
+	accounts = frappe.get_all(
+		"Bank Account",
+		filters={"company": doc.company, "is_company_account": 1, "disabled": 0, "iban": ["is", "set"]},
+		fields=["iban", "is_default", "account"],
+		order_by="is_default desc, creation asc",
+	)
+	for row in accounts:
+		if row.account and frappe.db.get_value("Account", row.account, "account_currency") == doc.currency:
+			return row.iban
+	return accounts[0].iban if accounts and accounts[0].is_default else None
+
+
 def payment_means(doc):
 	code = None
 	for row in doc.get("payments") or []:
@@ -476,12 +490,7 @@ def payment_means(doc):
 	code = code or _strip_code(doc.get("custom_payment_means_codes")) or "30"
 	out = {"code": code}
 	if code == "30" and doc.doctype == "Sales Invoice":
-		iban = frappe.db.get_value(
-			"Bank Account",
-			{"company": doc.company, "is_company_account": 1, "disabled": 0, "iban": ["is", "set"]},
-			"iban",
-			order_by="is_default desc",
-		)
+		iban = _iban_for(doc)
 		if iban:
 			out["iban"] = iban.replace(" ", "")
 	if code == "30" and not out.get("iban"):

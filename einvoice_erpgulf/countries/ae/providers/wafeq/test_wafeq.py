@@ -323,6 +323,20 @@ class TestSelling(Base):
 		self.assertEqual(body["line_items"][0]["tax_percent"], 0)
 		self.assert_books_match(doc)
 
+	def test_iban_follows_the_invoice_currency(self):
+		rows = [
+			frappe._dict(iban="AE07 0331", is_default=1, account="AED"),
+			frappe._dict(iban="AE62 0331", is_default=0, account="USD"),
+		]
+		for currency, expected in (("AED", "AE07 0331"), ("USD", "AE62 0331"), ("EUR", "AE07 0331")):
+			with (
+				patch.object(payload.frappe, "get_all", return_value=rows),
+				patch.object(payload.frappe.db, "get_value", side_effect=lambda _dt, name, _field: name),
+			):
+				self.assertEqual(
+					payload._iban_for(frappe._dict(company=COMPANY, currency=currency)), expected
+				)
+
 	def test_free_zone_and_export_together(self):
 		doc = self.invoice(
 			customer="London Ltd",

@@ -50,7 +50,7 @@ Delivery and other charges go in the tax table above the VAT row, with the VAT r
   standard-rated.
 - The PDF is ERPNext's own print. Wafeq provides the XML only.
 - Add the company's bank account with its IBAN and tick *Is Company Account*. Invoices then show it as a
-  bank transfer. Without an IBAN, no payment method is stated, because the FTA rules refuse a bank
+  bank transfer, using the account in the invoice's currency or else the default one. Without an IBAN, no payment method is stated, because the FTA rules refuse a bank
   transfer without an account.
 - Not used: Wafeq's batch sending and its void call. Cancel an invoice with a full credit note.
 - Charges on a supplier's whole invoice are noted on the record and entered by hand.
