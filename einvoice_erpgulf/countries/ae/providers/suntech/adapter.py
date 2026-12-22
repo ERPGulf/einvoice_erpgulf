@@ -31,6 +31,9 @@ from einvoice_erpgulf.countries.ae.profile import (
 
 SUNTECH_PROVIDER_NAME = "Suntech Business Solutions DMCC"
 SUNTECH_TIMEOUT = 60
+# PINT-AE "Instrument not defined": used when no Payment Means Code is set, as
+# the Marmin adapter does, e.g. a credit invoice paid later by Payment Entry.
+SUNTECH_DEFAULT_PAYMENT_MEANS_CODE = "1"
 
 # Header the Suntech portal puts the webhook JWT in (portal > Settings >
 # Webhooks > Authentication > header name). Not "Authorization" - see
@@ -580,7 +583,9 @@ class SuntechAdapter(BaseAdapter):
 
     def _payment_instructions(self, doctype, doc):
         """Purchase Invoice: its own Payment Means Codes field. Sales Invoice:
-        the Payment Means Code on the first Mode of Payment used."""
+        the Payment Means Code on the first Mode of Payment used, else the
+        default code. The Payments table is POS-only, so a normal invoice has
+        no rows there."""
         raw = doc.get("custom_payment_means_codes")
         if not raw and doctype == "Sales Invoice":
             for row in doc.get("payments") or []:
@@ -588,10 +593,7 @@ class SuntechAdapter(BaseAdapter):
                     raw = frappe.get_cached_value("Mode of Payment", row.mode_of_payment, "custom_payment_means_codes")
                     if raw:
                         break
-        if not raw:
-            return None
-
-        code, text = _split_code(raw)
+        code, text = _split_code(raw or SUNTECH_DEFAULT_PAYMENT_MEANS_CODE)
         entry = {"payment_means_type_code": code}
         if text and text != code:
             entry["payment_means_text"] = text
