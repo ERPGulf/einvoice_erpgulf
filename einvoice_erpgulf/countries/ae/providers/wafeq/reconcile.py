@@ -74,9 +74,15 @@ def outgoing(adapter):
 
 def incoming(adapter):
 	for item in adapter.recent("inbound"):
-		if not frappe.db.exists(DOCTYPE, {"document_id": item["id"]}):
+		if frappe.db.exists(DOCTYPE, {"document_id": item["id"]}):
+			continue
+		try:
 			store(
 				adapter,
 				item["id"],
 				{k: item.get(k) for k in ("id", "invoice_number", "seller_id", "currency")},
 			)
+		except Exception:
+			# One unreadable document must not hold back the others
+			frappe.db.rollback()
+			frappe.log_error(frappe.get_traceback(), f"Wafeq incoming {item['id']}")

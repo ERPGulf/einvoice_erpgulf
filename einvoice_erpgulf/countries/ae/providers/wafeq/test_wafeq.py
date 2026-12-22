@@ -889,6 +889,13 @@ class TestBuying(Base):
 		self.assertTrue(incoming.create_draft(record).get("error"))  # not twice
 		self.assertFalse([c for c in self.wafeq.calls if c[0] == "POST"])
 
+	def test_one_unreadable_document_does_not_block_the_rest(self):
+		bad, good = self.receive(), self.receive()
+		self.wafeq.xml[bad] = "not an invoice"
+		reconcile.reconcile_all()
+		self.assertFalse(frappe.db.exists(incoming.DOCTYPE, {"document_id": bad}))
+		self.assertTrue(frappe.db.exists(incoming.DOCTYPE, {"document_id": good}))
+
 	def test_button_uses_our_import(self):
 		hooks = frappe.get_hooks("override_whitelisted_methods")
 		self.assertEqual(
