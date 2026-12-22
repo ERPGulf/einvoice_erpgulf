@@ -371,12 +371,14 @@ def validate_receiving_party_fields(
     #     errors.append("IBR-144-ae: Country subdivision / Emirate (IBT-054) MUST be provided in customer address")
     if address_data.country != "United Arab Emirates" and address_data.emirate:
         errors.append("IBR-144-ae: Emirate should only be provided for the United Arab Emirates.")
-    if not address_data.pincode:
-        errors.append("IBR-144-ae: Postal zone (IBT-056) MUST be provided in customer address")
+    if address_data.country != "United Arab Emirates" and not (address_data.state or "").strip():
+        errors.append("IBR-144-ae: State / Province MUST be provided in supplier address for non-UAE suppliers")
+    # if not address_data.pincode:
+    #     errors.append("IBR-144-ae: Postal zone (IBT-056) MUST be provided in customer address")
     if not address_data.country:
         errors.append("IBR-008: Country code (IBT-055) MUST be provided in customer address")
-    if not address_data.email_id:
-        errors.append("IBR-011: Electronic email id (IBT-049) MUST be provided in customer address")
+    # if not address_data.email_id:
+    #     errors.append("IBR-011: Electronic email id (IBT-049) MUST be provided in customer address")
     if is_credit_note :
         if not customer_doc.custom_trade_license_number:
             errors.append(
@@ -726,11 +728,11 @@ def build_uae_invoice_json(invoice_number):
     transaction_code = get_transaction_type_code(sales_invoice_doc)
     is_ftz = transaction_code and transaction_code.startswith("1")
     validate_receiving_party_fields(sales_invoice_doc,customer_doc,address_data,transaction_code)
-    if not address_data.phone:
-        frappe.throw(
-            _("Phone is missing in Supplier Address <b>{0}</b>. Please add a phone number and submit again.").format(address_data.name),
-            title=_("Supplier Phone Required"),
-        )
+    # if not address_data.phone:
+    #     frappe.throw(
+    #         _("Phone is missing in Supplier Address <b>{0}</b>. Please add a phone number and submit again.").format(address_data.name),
+    #         title=_("Supplier Phone Required"),
+    #     )
     receiving_party = {
                 "trade_name":  customer_doc.supplier_name,
                 "peppol_id": format_peppol_id(customer_doc.custom_peppol_id or customer_doc.tax_id),
@@ -739,8 +741,12 @@ def build_uae_invoice_json(invoice_number):
                 "additional_street_address": address_data.address_line2,
                 "postal_zone": address_data.pincode,
                 # "emirates_code": address_data.emirate,
-                "emirates_code" : get_uae_emirate_code(address_data.emirate),
-                "additional_address_lines":  address_data.address_line2,
+                "emirates_code": (
+                    get_uae_emirate_code(address_data.emirate)
+                    if country_code1 == "AE"
+                    else (address_data.state or "").strip() or None
+                ),
+                # "additional_address_lines":  address_data.address_line2,
                 "country_code": country_code1 ,
                 # "vat_number": customer_doc.tax_id,
                 "legal_name":  customer_doc.supplier_name,
@@ -754,6 +760,7 @@ def build_uae_invoice_json(invoice_number):
                 "contact_telephone": address_data.phone ,
                 "contact_email": address_data.email_id,
     }
+    receiving_party = {k: v for k, v in receiving_party.items() if v not in (None, "")}
     identifiers = {}
     if customer_doc.tax_id:
         identifiers["AE:VAT"] = {"value": customer_doc.tax_id}
@@ -813,7 +820,9 @@ def build_uae_invoice_json(invoice_number):
         "document_currency":get_document_currency(sales_invoice_doc),
         # "currency_exchange_rate" :get_currency_exchange_rate(sales_invoice_doc),
         # "accounting_cost":  sales_invoice_doc.cost_center,
-        "buyer_reference": get_icv_code(invoice_number),
+        "buyer_reference": next(
+            (i.purchase_order for i in sales_invoice_doc.items if i.get("purchase_order")), None
+        ) or get_icv_code(invoice_number),
         "invoice_period": get_invoice_period(sales_invoice_doc),#wrote a function but incode transaction code list need to check
         # "order_reference": {   #OPTIONAL
         #     "id": "PO-001/23",

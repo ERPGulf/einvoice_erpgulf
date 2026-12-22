@@ -597,7 +597,7 @@ def get_item_data(sales_invoice_doc, vat_rate):
             "quantity": str(item.qty),
             "uom": uom_code,
             "line_extension_amount": str(r2(net)),
-            "accounting_cost": item.cost_center,
+            # "accounting_cost": item.cost_center,
             "name": item.item_name,
             "description": item.description or item.item_name,
             # "commodity_code": commodity_code,
@@ -937,7 +937,11 @@ def build_uae_invoice_json(invoice_number):
         "document_currency":get_document_currency(sales_invoice_doc),
         # "currency_exchange_rate" :get_currency_exchange_rate(sales_invoice_doc),
         # "accounting_cost":  sales_invoice_doc.cost_center,
-        "buyer_reference": get_icv_code(invoice_number),
+        "buyer_reference": (
+            (sales_invoice_doc.get("custom_buyer_reference") or "").strip()
+            or (sales_invoice_doc.get("po_no") or "").strip()
+            or get_icv_code(invoice_number)
+        ),
         "invoice_period": get_invoice_period(sales_invoice_doc),#wrote a function but incode transaction code list need to check
         # "order_reference": {   #OPTIONAL
         #     "id": "PO-001/23",
@@ -990,8 +994,10 @@ def build_uae_invoice_json(invoice_number):
         invoice["currency_exchange_rate"] = exchange_rate
 
     # Optional accounting_cost at invoice level
-    if sales_invoice_doc.get("cost_center"):
-        invoice["accounting_cost"] = sales_invoice_doc.cost_center
+        # Buyer's accounting reference (IBT-019), only when the buyer gave one
+    buyer_accounting_ref = (sales_invoice_doc.get("custom_buyer_accounting_reference") or "").strip()
+    if buyer_accounting_ref:
+        invoice["accounting_cost"] = buyer_accounting_ref
 
     # Optional invoice_period
     invoice_period = get_invoice_period(sales_invoice_doc)
