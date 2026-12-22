@@ -403,6 +403,9 @@ class WafeqAdapter(BaseAdapter):
 		if not isinstance(body, dict) or body.get("direction") == "inbound":
 			return None
 		raw = (body.get("tdd_status") or "").lower()
+		recovery = body.get("reporting_recovery") or {}
+		if raw == "withdrawn" and recovery and recovery.get("state") not in RECOVERABLE:
+			return "withdrawing"  # Wafeq is still finishing; not final, so the poll looks again
 		return REPORTING.get(raw, raw) or None
 
 	def _note_outcome(self, doctype, doc, body):

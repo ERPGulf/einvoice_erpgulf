@@ -112,6 +112,9 @@ class FakeWafeq:
 				out.append("goods type goes with AE")
 			if x["quantity"] <= 0 or x["unit_price"] < 0:
 				out.append("negative")
+		means = body.get("payment_means") or {}
+		if means.get("code") == "30" and not means.get("iban"):
+			out.append("SCH:ibr-192-ae")
 		if (flags[5] == "1") != bool(body.get("principal")):
 			out.append("principal goes with the agent flag")
 		if flags[3] == "1" and not body.get("invoice_period"):

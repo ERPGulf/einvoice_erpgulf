@@ -202,6 +202,7 @@ class TestSelling(Base):
 		)
 		self.assertEqual(body["transaction_type_code"], "00000000")
 		self.assertNotIn("supplier", body)
+		self.assertEqual(body["payment_means"], {"code": "1"})  # no IBAN on the company yet
 		self.assert_books_match(doc)
 		paths = [c[1] for c in self.wafeq.calls if c[0] == "POST"]
 		self.assertEqual(paths, ["/invoices/validate", "/invoices"])
@@ -688,6 +689,14 @@ class TestTrouble(Base):
 			tdd_status="withdrawn",
 			reporting_recovery={"state": "withdrawn"},
 		)
+		self.wafeq.docs[old]["reporting_recovery"] = {"state": "withdrawal_queued"}
+		webhook.refresh(old)
+		doc.reload()
+		self.assertEqual(
+			(doc.custom_einvoice_status, doc.custom_reporting_status), ("Success", "withdrawing")
+		)
+		self.assertNotIn("withdrawing", adapter_module.WafeqAdapter.FINAL_REPORTING_STATUSES)
+		self.wafeq.docs[old]["reporting_recovery"] = {"state": "withdrawn"}
 		webhook.refresh(old)
 		webhook.refresh(old)
 		doc.reload()

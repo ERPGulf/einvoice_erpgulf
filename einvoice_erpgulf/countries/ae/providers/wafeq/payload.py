@@ -484,6 +484,9 @@ def payment_means(doc):
 		)
 		if iban:
 			out["iban"] = iban.replace(" ", "")
+	if code == "30" and not out.get("iban"):
+		# ibr-192-ae: a credit transfer must name the account to pay into
+		out = {"code": "1"}  # instrument not defined
 	digits = (doc.get("custom_wafeq_card_digits") or "").strip()
 	if digits:
 		if not re.match(r"^\d{4,6}$", digits):
@@ -491,7 +494,7 @@ def payment_means(doc):
 		if not doc.get("custom_wafeq_card_network"):
 			frappe.throw(_("Choose the card network."))
 		if code not in CARD_CODES:
-			if doc.get("payments"):
+			if code != "30" or doc.get("payments"):
 				frappe.throw(_("Card digits are filled in, but the payment is not marked as a card payment."))
 			out = {"code": "48"}
 		out["card"] = {"account_number_suffix": digits, "network_id": doc.custom_wafeq_card_network}
