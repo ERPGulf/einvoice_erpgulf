@@ -11,6 +11,8 @@ DEFAULT_TOKEN_TTL_SEC = 55 * 60
 class BaseAdapter:
    
     AUTO_FETCH_DOCUMENTS_ON_SUBMIT = True
+    # Set when the ASP supports a single auth type: Provider Settings then fills Auth Type itself.
+    AUTH_TYPE = None
 
     def __init__(self, settings, profile=None):
         """settings: the active E-Invoice Provider Settings doc for one

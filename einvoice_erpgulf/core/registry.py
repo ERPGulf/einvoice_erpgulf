@@ -102,6 +102,15 @@ def country_code_of(company):
 
 
 @frappe.whitelist()
+def provider_auth_type(provider: str, company: str):
+	"""The Auth Type the provider's adapter uses, when it supports only one; else None."""
+	if not (provider and company):
+		return None
+	path = _providers().get(country_code_of(company), {}).get(provider)
+	return getattr(frappe.get_attr(path), "AUTH_TYPE", None) if path else None
+
+
+@frappe.whitelist()
 def get_ui_labels(company: str):
 	"""Labels the forms need (authority short name, provider wording)."""
 	try:
