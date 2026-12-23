@@ -2,7 +2,7 @@
 
 This guide is for the accountant or administrator who sets up and uses e-invoicing inside ERPNext. It is written for a company in the **United Arab Emirates**; on a Company in another country the screens are the same and only the labels differ (the provider field is called *Peppol Access Point* in Belgium, the region field is *Governorate* in Oman, the ribbon names that country's tax authority). It assumes a working ERPNext site with the `einvoice_erpgulf` app installed (see the [README](../README.md) for installation) and an account with your chosen Accredited Service Provider (ASP).
 
-Terms used throughout: **ASP** is the provider that carries your invoice to the FTA (Flick, Marmin or Suntech today). **TRN** is your 15-digit VAT registration number. **Peppol ID / Participant ID** is your identity on the Peppol network, derived from the TRN (scheme `0235`). **Reporting Status** is what the FTA said about the invoice; **E-Invoice Status** is whether the ASP accepted the submission.
+Terms used throughout: **ASP** is the provider that carries your invoice to the FTA (Flick, Marmin, Suntech, A-Cube or ClearTax today). **TRN** is your 15-digit VAT registration number. **Peppol ID / Participant ID** is your identity on the Peppol network, derived from the TRN (scheme `0235`). **Reporting Status** is what the FTA said about the invoice; **E-Invoice Status** is whether the ASP accepted the submission.
 
 ---
 
@@ -33,6 +33,8 @@ Open **Company** → your company → tab *UAE E-invoicing* (or scroll to the cu
 | Participant ID | Your Peppol ID as registered with the ASP (`0235:` + 10-digit TIN, or the TIN alone). |
 | Base URL | The ASP's sandbox or production API root. *Base URL Override* is only for support cases. |
 | Webhook Secret | Marmin and Suntech: the secret used to verify incoming webhooks. |
+| TRN | ClearTax only, and only if ClearTax asks for it: sent as `x-clear-trn`. |
+| API Key | ClearTax (Auth Type `api_key`): the *client secret* from the ClearTax portal. The app exchanges it for an access token; asking ClearTax for a new token revokes the old one, so use one settings row per ClearTax account. Base URL for the sandbox is `https://api-sandbox.mea.cleartax.com`. |
 
 Save, then use the **E-Invoicing** button group:
 
@@ -42,6 +44,7 @@ Save, then use the **E-Invoicing** button group:
 - **Subscribe Webhook** (Flick) — registers the site's listener URL with the ASP so status updates arrive automatically. *Webhook UUID* is filled on success.
 - **Get Subscription** / **Webhook Logs** (Flick) — show the current subscription and recent deliveries as reported by the ASP.
 - Marmin and Suntech have no webhook API. Copy the *Webhook URL* that the settings row fills in after saving into the ASP's portal (Marmin: Developer Dashboard → Webhooks; Suntech: Settings → Webhooks, header name `X-TCA-Token`, no scheme) and paste the signing secret the portal shows into *Webhook Secret*. Pressing the webhook buttons for these ASPs shows a "not supported" message.
+- ClearTax has no webhooks: statuses arrive only through the 5-minute scheduler, and no XML or PDF is attached.
 
 The site must be reachable from the internet on HTTPS for webhooks. If it isn't, statuses still update, but only through the 5-minute scheduler.
 
@@ -175,7 +178,7 @@ For support, send the invoice name, its *Submit Response* or *Document Status Re
 | Message | Cause | Fix |
 | --- | --- | --- |
 | Select an E-Invoice Provider on {company} before submitting e-invoices | Company has e-invoicing enabled but no provider | Company → Accredited Service Providers |
-| No adapter is registered for provider '…' | A provider name without an integration was chosen | Choose Flick, Marmin or Suntech, or ask ERPGulf about the provider you need |
+| No adapter is registered for provider '…' | A provider name without an integration was chosen | Choose Flick, Marmin, Suntech, A-Cube or ClearTax, or ask ERPGulf about the provider you need |
 | No enabled E-Invoice Provider Settings found for {provider} under {company} | No settings row, or it is not Enabled, or Provider differs from Company | Create / enable the row; provider names must match exactly |
 | 401 with an empty body on Verify Token | Credentials wrong or with trailing spaces | Re-paste Client ID and secret |
 | Address {0} has no recognised Country / needs a recognised UAE emirate | Party or company address incomplete | Fill Country and Emirate on the Address |

@@ -43,7 +43,7 @@ A country with all three ports as a profile plus adapters. A country missing the
 | Currency | AED, 2 decimals |
 | Documents | 380 invoice, 381 credit note, 389 self-billed invoice, 396 self-billed credit note; UAE-specific BTAE fields (transaction type flags, legal registration type, discrepancy codes) |
 | Mandate | Phased B2B/B2G rollout from 2026 by taxpayer size **(verify current phase)** |
-| In the app | `countries/ae/profile.py` (AeProfile), 30 UAE-only custom fields, adapters for Flick, Marmin, Suntech (Fynamics in tree, not registered) |
+| In the app | `countries/ae/profile.py` (AeProfile), 30 UAE-only custom fields, adapters for Flick, Marmin, Suntech, A-Cube, ClearTax (Fynamics in tree, not registered); `countries/ae/pint_ae.py` builds the PINT-AE UBL shared by A-Cube and ClearTax |
 
 What makes the UAE the reference: every ASP builds the UBL itself from a JSON the ERP sends, so the adapters send JSON and never touch XML. That is also why other PINT countries whose providers accept JSON are the easiest ports, and why European access points (which take the UBL directly) need the builder in `core/standards/ubl`.
 
