@@ -208,22 +208,22 @@ def create_purchase_invoice_from_fta(docname: str):
             })
 
         # 7. Add taxes
-        vat_rate = invoice_lines[0].get("vat_rate")
-        if vat_rate is None:
-            vat_rate = 5
-
-        tax_account = frappe.db.get_value(
-            "Account",
-            {"account_name": "VAT 5%", "company": company},
-            "name"
-        )
-
-        if tax_account and vat_rate > 0:
+                # 7. VAT exactly as on the supplier's invoice (invoice_totals.tax_amount)
+        vat_amount = float((invoice_json.get("invoice_totals") or {}).get("tax_amount") or 0)
+        if vat_amount:
+            vat_rate = invoice_lines[0].get("vat_rate") or 5
+            tax_account = (
+                frappe.db.get_value("Account", {"account_name": "VAT 5%", "company": company, "is_group": 0}, "name")
+                or frappe.db.get_value("Account", {"account_type": "Tax", "company": company, "is_group": 0,
+                                                   "account_name": ["like", "%VAT%"]}, "name")
+            )
+            if not tax_account:
+                frappe.throw(_("No VAT account found for {0}. Create a Tax account with 'VAT' in its name.").format(company))
             pi.append("taxes", {
-                "charge_type": "On Net Total",
+                "charge_type": "Actual",
                 "account_head": tax_account,
-                "rate": vat_rate,
-                "description": f"VAT {vat_rate}%"
+                "tax_amount": vat_amount,
+                "description": f"VAT {vat_rate}%",
             })
 
         # 8. Payment means - the JSON gives a bare code ("1"), the field
