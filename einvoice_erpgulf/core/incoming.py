@@ -103,13 +103,8 @@ def create_purchase_invoice_from_fta(docname: str):
         except Exception as e:
             frappe.throw(_(f"Invalid JSON file: {str(e)}"))
 
-        # 3. Let the provider's adapter read its own JSON format
-        company = (
-            frappe.defaults.get_user_default("Company")
-            or frappe.db.get_single_value("Global Defaults", "default_company")
-        )
-        if not company:
-            frappe.throw(_("Set a default Company for your user before importing incoming invoices."))
+        # 3. Our company = receiving_party of the invoice
+        company = _company_from_invoice(invoice_json)
         parsed = _parse_with_adapter(company, invoice_json)
 
         supplier_name = parsed.get("supplier_name")
@@ -311,12 +306,7 @@ def create_sales_invoice_from_self_billed(docname: str):
             content = content.decode("utf-8")
         invoice_json = json.loads(content)
 
-        company = (
-            frappe.defaults.get_user_default("Company")
-            or frappe.db.get_single_value("Global Defaults", "default_company")
-        )
-        if not company:
-            frappe.throw(_("Set a default Company for your user before importing."))
+        company = _company_from_invoice(invoice_json)
         # The buyer who self-billed us is in issuing_party; the parser returns it as "supplier_*"
         parsed = _parse_with_adapter(company, invoice_json)
         customer_name, vat_number = parsed.get("supplier_name"), parsed.get("vat_number")
@@ -395,3 +385,23 @@ def create_sales_invoice_from_self_billed(docname: str):
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "create_sales_invoice_from_self_billed")
         return {"error": True, "message": str(e)}
+
+
+def _company_from_invoice(invoice_json):
+    """Our company = receiving_party of the received invoice (Peppol ID, else VAT)."""
+    party = invoice_json.get("receiving_party") or {}
+
+    peppol_id = party.get("peppol_id")
+    if peppol_id:
+        company = frappe.db.get_value("Company", {"custom_peppol_id": peppol_id}, "name")
+        if company:
+            return company
+
+    vat = ((party.get("identifiers") or {}).get("AE:VAT") or {}).get("value")
+    if vat:
+        company = frappe.db.get_value("Company", {"tax_id": vat}, "name")
+        if company:
+            return company
+
+    frappe.throw(_("No Company found for receiver {0} (Peppol ID: {1}, VAT: {2}).").format(
+        party.get("legal_name"), peppol_id, vat))
