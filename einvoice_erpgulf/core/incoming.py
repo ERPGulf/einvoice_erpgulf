@@ -386,22 +386,12 @@ def create_sales_invoice_from_self_billed(docname: str):
         frappe.log_error(frappe.get_traceback(), "create_sales_invoice_from_self_billed")
         return {"error": True, "message": str(e)}
 
-
 def _company_from_invoice(invoice_json):
-    """Our company = receiving_party of the received invoice (Peppol ID, else VAT)."""
+    """Our company = receiving_party of the received invoice, matched by VAT (Company Tax ID)."""
     party = invoice_json.get("receiving_party") or {}
-
-    peppol_id = party.get("peppol_id")
-    if peppol_id:
-        company = frappe.db.get_value("Company", {"custom_peppol_id": peppol_id}, "name")
-        if company:
-            return company
-
-    vat = ((party.get("identifiers") or {}).get("AE:VAT") or {}).get("value")
-    if vat:
-        company = frappe.db.get_value("Company", {"tax_id": vat}, "name")
-        if company:
-            return company
-
-    frappe.throw(_("No Company found for receiver {0} (Peppol ID: {1}, VAT: {2}).").format(
-        party.get("legal_name"), peppol_id, vat))
+    vat = ((party.get("identifiers") or {}).get("AE:VAT") or {}).get("value") or party.get("vat_number")
+    company = frappe.db.get_value("Company", {"tax_id": vat}, "name") if vat else None
+    if not company:
+        frappe.throw(_("No Company found with Tax ID {0} (receiver: {1}). Set it on the Company.").format(
+            vat, party.get("legal_name")))
+    return company
