@@ -281,3 +281,117 @@ def create_purchase_invoice_from_fta(docname: str):
             "error": True,
             "message": str(e)
         }
+
+
+@frappe.whitelist()
+def get_self_billed_incoming_invoices():
+    """Received self-billed documents (389 / 261) waiting to become Sales Invoices."""
+    frappe.has_permission("Sales Invoice", "create", throw=True)
+    return frappe.db.get_all(
+        "E-Invoice Incoming Invoice",
+        filters={"status": "Self-Billed (Sales)"},
+        fields=["name", "document_id", "incoming_invoice_file", "submit_response"],
+    )
+
+
+@frappe.whitelist()
+def create_sales_invoice_from_self_billed(docname: str):
+    """A customer self-billed us (389 / 261): create a draft Sales Invoice
+    (return for 261). Never sent to FTA again - the customer already reported it."""
+    frappe.has_permission("Sales Invoice", "create", throw=True)
+    try:
+        incoming = frappe.get_doc("E-Invoice Incoming Invoice", docname)
+        if incoming.status != "Self-Billed (Sales)":
+            frappe.throw(_("{0} is not a self-billed document waiting for a Sales Invoice.").format(docname))
+        if not incoming.incoming_invoice_file:
+            frappe.throw(_("No invoice file attached to this record"))
+
+        content = frappe.get_doc("File", {"file_url": incoming.incoming_invoice_file}).get_content()
+        if isinstance(content, bytes):
+            content = content.decode("utf-8")
+        invoice_json = json.loads(content)
+
+        company = (
+            frappe.defaults.get_user_default("Company")
+            or frappe.db.get_single_value("Global Defaults", "default_company")
+        )
+        if not company:
+            frappe.throw(_("Set a default Company for your user before importing."))
+        # The buyer who self-billed us is in issuing_party; the parser returns it as "supplier_*"
+        parsed = _parse_with_adapter(company, invoice_json)
+        customer_name, vat_number = parsed.get("supplier_name"), parsed.get("vat_number")
+
+        customer = None
+        if vat_number:
+            matches = frappe.get_all("Customer", filters={"tax_id": vat_number}, pluck="name")
+            if len(matches) == 1:
+                customer = matches[0]
+        if not customer and customer_name:
+            customer = frappe.db.get_value("Customer", {"customer_name": customer_name}, "name")
+        if not customer:
+            frappe.throw(_("Customer not found: {0} (VAT: {1}). Please create the customer first.").format(
+                customer_name, vat_number))
+
+        is_return = str(invoice_json.get("document_type")) == "261"
+
+        si = frappe.new_doc("Sales Invoice")
+        si.company = company
+        si.customer = customer
+        si.posting_date = parsed.get("posting_date")
+        si.set_posting_time = 1
+        si.due_date = parsed.get("due_date") or parsed.get("posting_date")
+        si.currency = parsed.get("currency") or "AED"
+        if parsed.get("conversion_rate"):
+            si.conversion_rate = parsed.get("conversion_rate")
+        si.is_return = 1 if is_return else 0
+        si.custom_submit_to_fta = 0          # already reported by the customer - never resend
+        si.custom_document_id = incoming.document_id
+
+        if is_return:
+            ref = (invoice_json.get("document_references") or [{}])[0]
+            original = ref.get("document_identifier") or ref.get("id")
+            if original:
+                si.return_against = frappe.db.get_value(
+                    "Sales Invoice", {"docstatus": 1, "is_return": 0, "name": original}, "name"
+                ) or frappe.db.get_value(
+                    "Sales Invoice", {"docstatus": 1, "is_return": 0, "custom_document_id": original}, "name"
+                )
+
+        for line in parsed.get("lines") or []:
+            item_name = line.get("name") or line.get("description")
+            item_code = (frappe.db.get_value("Item", {"item_name": item_name}, "name")
+                         or frappe.db.get_value("Item", {"description": line.get("description")}, "name"))
+            if not item_code:
+                frappe.throw(_("Item not found: {0}. Please create the item first.").format(item_name))
+            qty = abs(line.get("qty") or 1)
+            si.append("items", {
+                "item_code": item_code,
+                "description": line.get("description"),
+                "qty": -qty if is_return else qty,
+                "uom": line.get("uom") or "Nos",
+                "rate": line.get("rate") or 0,
+            })
+
+        # Company's default Sales Taxes and Charges Template, if any line has VAT
+        if any((l.get("vat_rate") or 0) > 0 for l in parsed.get("lines") or []):
+            from erpnext.controllers.accounts_controller import get_default_taxes_and_charges
+            default_tax = get_default_taxes_and_charges("Sales Taxes and Charges Template", company=company) or {}
+            if default_tax.get("taxes_and_charges"):
+                si.taxes_and_charges = default_tax["taxes_and_charges"]
+                for row in default_tax.get("taxes") or []:
+                    si.append("taxes", row)
+
+        pm_option = _payment_means_option(parsed.get("payment_means_code"))
+        if pm_option and si.meta.get_field("custom_payment_means_codes"):
+            si.custom_payment_means_codes = pm_option
+
+        si.flags.ignore_permissions = True
+        si.flags.ignore_mandatory = True
+        si.insert()
+
+        frappe.db.set_value("E-Invoice Incoming Invoice", docname, "status", "Submitted")
+        frappe.db.commit()  # nosemgrep
+        return {"sales_invoice": si.name, "message": _("Sales Invoice {0} created as Draft").format(si.name)}
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "create_sales_invoice_from_self_billed")
+        return {"error": True, "message": str(e)}

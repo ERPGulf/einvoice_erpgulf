@@ -8,6 +8,7 @@ from frappe.utils import now_datetime
 from einvoice_erpgulf.core.base import BaseAdapter
 from einvoice_erpgulf.countries.ae.providers.flick import purchase_json, sales_json
 from frappe.rate_limiter import rate_limit
+from frappe.utils.file_manager import save_file
 
 def to_flick_sandbox_schema(doc_json):
     """Convert the new (pre-prod/production) JSON back to the old sandbox shape."""
@@ -287,6 +288,7 @@ class FlickAdapter(BaseAdapter):
         base_url = self.get_base_url()
         url = f"{base_url}/v1/peppol/lookup/{peppol_id}"
         headers = self.get_auth_headers()
+
 
         response = requests.get(url, headers=headers, timeout=60)
         if response.status_code == 200:
@@ -685,7 +687,8 @@ class FlickAdapter(BaseAdapter):
 
     def parse_incoming_invoice(self, invoice_json):
         """Flick's PEPPOL-style JSON (old sandbox and new pre-prod/production keys)."""
-        party = invoice_json.get("receiving_party") or {}
+        # party = invoice_json.get("receiving_party") or {}
+        party = invoice_json.get("issuing_party") or invoice_json.get("receiving_party") or {}
 
         lines = []
         for line in invoice_json.get("invoice_lines") or []:
@@ -756,8 +759,19 @@ def flick_webhook_listener():
             "invoice_number": doc_data.get("document_identifier"),
             "status": doc_data.get("status"),
         }).insert(ignore_permissions=True)
+        
+        if doc_data.get("direction") == "incoming" and document_id:
+            frappe.enqueue(
+                "einvoice_erpgulf.countries.ae.providers.flick.adapter.import_received_document",
+                participant_id=data.get("participant_id"),
+                document_id=document_id,
+                reporting_status=doc_data.get("reporting_status"),
+                exchange_status=doc_data.get("exchange_status"),
+                status=doc_data.get("status"),
+                enqueue_after_commit=True,
+            )
 
-        if document_id:
+        if document_id and doc_data.get("direction") != "incoming":
             for doctype in ("Sales Invoice", "Purchase Invoice"):
                 name = frappe.db.get_value(doctype, {"custom_document_id": document_id}, "name")
                 if name:
@@ -774,3 +788,93 @@ def flick_webhook_listener():
     except Exception:
         frappe.log_error(title="Webhook Processing Error", message=frappe.get_traceback())
         return {"acknowledged": False, "processed": False}
+
+
+
+
+def import_received_document(participant_id, document_id, reporting_status=None,
+                             exchange_status=None, status=None):
+    """Background job: fetch a document Flick received for us and store it as an
+    E-Invoice Incoming Invoice (JSON attached). Skips if already imported."""
+    existing = frappe.db.get_value(
+        "E-Invoice Incoming Invoice", {"document_id": document_id}, ["name", "submit_response"], as_dict=True
+    )
+    if existing:
+        _refresh_incoming_status(existing, document_id, reporting_status, exchange_status, status)
+        return
+
+    settings_name = frappe.db.get_value(
+        "E-Invoice Provider Settings",
+        {"participant_id": participant_id, "enabled": 1},
+        "name",
+    )
+    if not settings_name:
+        frappe.log_error(f"No enabled Provider Settings for participant {participant_id}", "Flick Incoming Import")
+        return
+
+    from einvoice_erpgulf.core.registry import get_adapter
+    adapter = get_adapter(frappe.get_doc("E-Invoice Provider Settings", settings_name))
+
+    response = requests.get(
+        adapter._participant_url(f"/documents/{document_id}"),
+        headers=adapter.get_auth_headers(),
+        timeout=60,
+    )
+    if response.status_code != 200:
+        frappe.log_error(f"{response.status_code}: {response.text}", "Flick Incoming Import")
+        return
+
+    data = (response.json() or {}).get("data") or {}
+    if data.get("direction") == "outgoing":
+        return  # one of our own sent invoices, not a received one
+    invoice = data.get("document") or {}
+    
+    if not invoice.get("invoice_lines"):
+        frappe.log_error(f"No invoice content for {document_id}", "Flick Incoming Import")
+        return
+    is_self_billed = str(invoice.get("document_type")) in ("389", "261")
+    # if str(invoice.get("document_type")) in ("389", "261"):
+    #     frappe.log_error(f"Self-billed document {document_id} received, not imported", "Flick Incoming Import")
+    #     return
+
+    incoming = frappe.get_doc({
+        "doctype": "E-Invoice Incoming Invoice",
+        "document_id": document_id,
+        "status": "Self-Billed (Sales)" if is_self_billed else "Not Submitted",
+                "submit_response": json.dumps({
+            "document_identifier": data.get("document_identifier"),
+            "sender": (data.get("counterparty") or {}).get("name"),
+            "status": data.get("status"),
+            "reporting_status": (data.get("reporting") or {}).get("status") or data.get("reporting_status"),
+        })[:1000],
+    }).insert(ignore_permissions=True)
+
+    file_doc = save_file(
+        fname=f"flick-incoming-{frappe.scrub(data.get('document_identifier') or document_id)}.json",
+        content=json.dumps(invoice, indent=2, ensure_ascii=False),
+        dt="E-Invoice Incoming Invoice",
+        dn=incoming.name,
+        is_private=1,
+    )
+    incoming.db_set("incoming_invoice_file", file_doc.file_url)
+    frappe.db.commit()  # nosemgrep: frappe-manual-commit
+
+def _refresh_incoming_status(existing, document_id, reporting_status, exchange_status, status):
+    """Update Flick's status on an already-imported document. Our own workflow
+    status (Not Submitted / Submitted / Self-Billed) is left alone."""
+    try:
+        info = json.loads(existing.submit_response or "{}")
+    except ValueError:
+        info = {}
+    info.update({k: v for k, v in {
+        "status": status, "reporting_status": reporting_status, "exchange_status": exchange_status,
+    }.items() if v})
+    frappe.db.set_value("E-Invoice Incoming Invoice", existing.name, "submit_response", json.dumps(info)[:1000])
+
+    # Purchase / Sales Invoice already created from it: keep its reporting status current
+    if reporting_status:
+        for doctype in ("Purchase Invoice", "Sales Invoice"):
+            name = frappe.db.get_value(doctype, {"custom_document_id": document_id, "docstatus": ["<", 2]}, "name")
+            if name:
+                frappe.db.set_value(doctype, name, "custom_reporting_status", reporting_status.title())
+    frappe.db.commit()  # nosemgrep: frappe-manual-commit
