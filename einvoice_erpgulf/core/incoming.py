@@ -148,6 +148,8 @@ def create_purchase_invoice_from_fta(docname: str):
         pi.posting_date = parsed.get("posting_date")
         pi.due_date = parsed.get("due_date")
         pi.currency = parsed.get("currency") or "AED"
+        pi.bill_no = invoice_json.get("document_identifier")
+        pi.bill_date = parsed.get("posting_date")
         # update_stock removed — avoids stock account/warehouse mismatch error
 
         # Set document identifier if custom field exists
@@ -190,14 +192,7 @@ def create_purchase_invoice_from_fta(docname: str):
             frappe.throw(_("No invoice lines found in the JSON file"))
 
         for line in invoice_lines:
-            item_name = line.get("name") or line.get("description")
-            item_code = frappe.db.get_value("Item", {"item_name": item_name}, "name")
-
-            if not item_code:
-                item_code = frappe.db.get_value("Item", {"description": line.get("description")}, "name")
-
-            if not item_code:
-                frappe.throw(_(f"Item not found: {item_name}. Please create the item first."))
+            item_code = _item_for_line(line)
 
             pi.append("items", {
                 "item_code": item_code,
@@ -348,11 +343,7 @@ def create_sales_invoice_from_self_billed(docname: str):
                 )
 
         for line in parsed.get("lines") or []:
-            item_name = line.get("name") or line.get("description")
-            item_code = (frappe.db.get_value("Item", {"item_name": item_name}, "name")
-                         or frappe.db.get_value("Item", {"description": line.get("description")}, "name"))
-            if not item_code:
-                frappe.throw(_("Item not found: {0}. Please create the item first.").format(item_name))
+            item_code = _item_for_line(line)
             qty = abs(line.get("qty") or 1)
             si.append("items", {
                 "item_code": item_code,
@@ -387,11 +378,47 @@ def create_sales_invoice_from_self_billed(docname: str):
         return {"error": True, "message": str(e)}
 
 def _company_from_invoice(invoice_json):
-    """Our company = receiving_party of the received invoice, matched by VAT (Company Tax ID)."""
+    """Our company = receiving_party. Peppol ID 0235:<first 10 digits of TRN>, else exact VAT."""
     party = invoice_json.get("receiving_party") or {}
+
+    peppol_id = (party.get("peppol_id") or "").split(":")[-1].strip()
+    if peppol_id:
+        company = frappe.db.get_value("Company", {"tax_id": ["like", f"{peppol_id}%"]}, "name")
+        if company:
+            return company
+
     vat = ((party.get("identifiers") or {}).get("AE:VAT") or {}).get("value") or party.get("vat_number")
-    company = frappe.db.get_value("Company", {"tax_id": vat}, "name") if vat else None
-    if not company:
-        frappe.throw(_("No Company found with Tax ID {0} (receiver: {1}). Set it on the Company.").format(
-            vat, party.get("legal_name")))
-    return company
+    if vat:
+        company = frappe.db.get_value("Company", {"tax_id": vat}, "name")
+        if company:
+            return company
+
+    frappe.throw(_("No Company found for receiver {0} (Peppol ID: {1}, VAT: {2}).").format(
+        party.get("legal_name"), party.get("peppol_id"), vat))
+
+
+def _item_for_line(line):
+    """Find the Item by name/description; if missing, create it from the invoice line."""
+    name = (line.get("name") or line.get("description") or "").strip()[:140]
+    if not name:
+        frappe.throw(_("Invoice line has no item name."))
+
+    item_code = (frappe.db.get_value("Item", {"item_name": name}, "name")
+                 or frappe.db.get_value("Item", {"item_code": name}, "name"))
+    if item_code:
+        return item_code
+
+    item = frappe.get_doc({
+        "doctype": "Item",
+        "item_code": name,
+        "item_name": name,
+        "description": line.get("description") or name,
+        "stock_uom": line.get("uom") or "Nos",
+        "item_group": frappe.db.get_single_value("Stock Settings", "item_group")
+                      or frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+        "is_stock_item": 0,
+        "is_purchase_item": 1,
+        "is_sales_item": 1,
+    })
+    item.insert(ignore_permissions=True)
+    return item.name
