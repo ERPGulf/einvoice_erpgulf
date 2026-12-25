@@ -145,8 +145,10 @@ def create_purchase_invoice_from_fta(docname: str):
         pi = frappe.new_doc("Purchase Invoice")
         pi.company = company
         pi.supplier = supplier
+        pi.set_posting_time = 1
         pi.posting_date = parsed.get("posting_date")
-        pi.due_date = parsed.get("due_date")
+        pi.due_date = parsed.get("due_date") or parsed.get("posting_date")
+        pi.ignore_default_payment_terms_template = 1
         pi.currency = parsed.get("currency") or "AED"
         pi.bill_no = invoice_json.get("document_identifier")
         pi.bill_date = parsed.get("posting_date")
