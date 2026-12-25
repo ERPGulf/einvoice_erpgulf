@@ -210,3 +210,44 @@ function toggle_return_against_field(frm) {
         );
     });
 }
+
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        if (frm.doc.docstatus !== 0) return;
+        frm.add_custom_button(__("Get Self-Billed Invoices"), () => {
+            frappe.call({
+                method: "einvoice_erpgulf.core.incoming.get_self_billed_incoming_invoices",
+                callback(r) {
+                    const rows = r.message || [];
+                    if (!rows.length) {
+                        frappe.msgprint(__("No received self-billed invoices waiting."));
+                        return;
+                    }
+                    const d = new frappe.ui.Dialog({
+                        title: __("Received Self-Billed Invoices"),
+                        fields: [{
+                            fieldname: "docname", fieldtype: "Select", label: __("Document"), reqd: 1,
+                            options: rows.map(x => x.name),
+                        }],
+                        primary_action_label: __("Create Sales Invoice"),
+                        primary_action(values) {
+                            d.hide();
+                            frappe.call({
+                                method: "einvoice_erpgulf.core.incoming.create_sales_invoice_from_self_billed",
+                                args: { docname: values.docname },
+                                freeze: true,
+                                callback(res) {
+                                    const m = res.message || {};
+                                    if (m.error) { frappe.msgprint(m.message); return; }
+                                    frappe.show_alert({ message: m.message, indicator: "green" });
+                                    frappe.set_route("Form", "Sales Invoice", m.sales_invoice);
+                                },
+                            });
+                        },
+                    });
+                    d.show();
+                },
+            });
+        }, __("Get Items From"));
+    },
+});
