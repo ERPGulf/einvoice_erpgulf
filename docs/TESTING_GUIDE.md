@@ -53,6 +53,7 @@ Test data used below (adjust to what your ASP sandbox accepts):
 | 2.5 | Trade licence fields | Customer: *Legal Registration Identifier Type* = Commercial/Trade license | *Trade License Number* (and *Legal Registration Authority* on Supplier) appear; blank them and submit (Marmin) → clear message naming the missing field |
 | 2.6 | VAT Category empty | Sales Invoice with *VAT Category* blank | Submission refused with "Invalid VAT Category" or the ASP's validation error, never a Python traceback |
 | 2.7 | Item type codes | Item *Laptop*: Item Type Codes = Goods | *HS Code* appears, *SAC code* hidden; Services shows the opposite; Both shows both |
+| 2.8 | Party without Peppol ID or Tax ID (any ASP) | Customer with *Peppol ID* and *Tax ID* both empty; submit a Sales Invoice. Repeat with a Supplier and a Purchase Invoice | "Customer … has no Peppol ID or Tax ID…"; the invoice stays in *Draft*. Fill *Tax ID* only → submit goes through. Tick *Is B2C Customer* instead → submit goes through. A deemed-supply invoice (*Transaction Type* with the deemed supply flag) also goes through |
 
 ## 3. Sales Invoice — standard flow
 
