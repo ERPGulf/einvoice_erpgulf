@@ -250,7 +250,7 @@ def create_purchase_invoice_from_fta(docname: str):
             pi.append("taxes", {
                 "charge_type": "Actual",
                 "account_head": tax_account,
-                "tax_amount": -vat_amount if is_return else vat_amount,
+                "tax_amount": -abs(vat_amount) if is_return else abs(vat_amount),
                 "description": f"VAT {vat_rate:g}%",
             })
         # 8. Payment means - the JSON gives a bare code ("1"), the field
