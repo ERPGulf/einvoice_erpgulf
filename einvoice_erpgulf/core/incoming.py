@@ -163,6 +163,10 @@ def create_purchase_invoice_from_fta(docname: str):
                     {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0},
                     "name",
                 )
+            series = (pi.meta.get_field("naming_series").options or "").split("\n")
+            ret_series = next((s for s in series if "RET" in s.upper()), None)
+            if ret_series:
+                pi.naming_series = ret_series
         # update_stock removed — avoids stock account/warehouse mismatch error
         # VAT Category from the invoice (S / Z / E / AE / O / N)
         tax_category = ((invoice_json.get("tax_totals") or [{}])[0].get("tax_category")
@@ -358,6 +362,7 @@ def create_sales_invoice_from_self_billed(docname: str):
         if parsed.get("conversion_rate"):
             si.conversion_rate = parsed.get("conversion_rate")
         si.is_return = 1 if is_return else 0
+        
         si.custom_submit_to_fta = 0          # already reported by the customer - never resend
         si.custom_document_id = incoming.document_id
 
@@ -370,7 +375,11 @@ def create_sales_invoice_from_self_billed(docname: str):
                 ) or frappe.db.get_value(
                     "Sales Invoice", {"docstatus": 1, "is_return": 0, "custom_document_id": original}, "name"
                 )
-
+        if is_return:
+            series = (si.meta.get_field("naming_series").options or "").split("\n")
+            ret_series = next((s for s in series if "RET" in s.upper()), None)
+            if ret_series:
+                si.naming_series = ret_series
         for line in parsed.get("lines") or []:
             item_code = _item_for_line(line)
             qty = abs(line.get("qty") or 1)
