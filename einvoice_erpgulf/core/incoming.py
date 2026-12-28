@@ -158,11 +158,15 @@ def create_purchase_invoice_from_fta(docname: str,naming_series: str | None = No
             ref = (invoice_json.get("document_references") or [{}])[0]
             original = ref.get("document_identifier") or ref.get("id")
             if original:
-                pi.return_against = frappe.db.get_value(
-                    "Purchase Invoice",
-                    {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0},
-                    "name",
+                pi.return_against = (
+                    frappe.db.get_value("Purchase Invoice",
+                        {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0}, "name")
+                    or frappe.db.get_value("Purchase Invoice",
+                        {"supplier": supplier, "custom_document_id": original, "docstatus": 1, "is_return": 0}, "name")
                 )
+                if not pi.return_against:
+                    pi.remarks = _("Credit note against supplier invoice {0} - original Purchase Invoice not found "
+                                   "or not submitted. Select 'Return Against' manually.").format(original)
             series = (pi.meta.get_field("naming_series").options or "").split("\n")
             ret_series = next((s for s in series if "RET" in s.upper()), None)
             if ret_series:

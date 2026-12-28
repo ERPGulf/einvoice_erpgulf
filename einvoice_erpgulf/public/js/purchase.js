@@ -534,3 +534,25 @@ function check_fta_match_status(frm) {
         }
     });
 }
+
+
+const series = (frappe.meta.get_docfield("Purchase Invoice", "naming_series").options || "")
+    .split("\n").filter(Boolean);
+
+frappe.prompt(
+    {
+        fieldname: "naming_series", label: __("Series"), fieldtype: "Select",
+        options: series, default: series[0], reqd: 1
+    },
+    (values) => {
+        frappe.call({
+            method: "einvoice_erpgulf.core.incoming.create_purchase_invoice_from_fta",
+            args: { docname: docname, naming_series: values.naming_series },
+            freeze: true,
+            freeze_message: __("Importing {0}...", [row.document_id]),
+            callback: /* your existing callback */
+        });
+    },
+    __("Select Naming Series"),
+    __("Import")
+);
