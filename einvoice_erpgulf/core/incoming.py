@@ -153,7 +153,15 @@ def create_purchase_invoice_from_fta(docname: str):
         pi.bill_no = invoice_json.get("document_identifier")
         pi.bill_date = parsed.get("posting_date")
         # update_stock removed — avoids stock account/warehouse mismatch error
-
+        # VAT Category from the invoice (S / Z / E / AE / O / N)
+        tax_category = ((invoice_json.get("tax_totals") or [{}])[0].get("tax_category")
+                        or ((invoice_json.get("invoice_lines") or [{}])[0].get("tax_category")))
+        if tax_category:
+            field = pi.meta.get_field("custom_vat_category")
+            option = next((o for o in (field.options or "").split("\n")
+                           if o.split(" - ", 1)[0].strip() == tax_category), None) if field else None
+            if option:
+                pi.custom_vat_category = option
         # Set document identifier if custom field exists
         if frappe.db.exists("Custom Field", {"dt": "Purchase Invoice", "fieldname": "custom_document_id"}):
             # Same Document ID as the E-Invoice Incoming Invoice record, so
@@ -424,3 +432,17 @@ def _item_for_line(line):
     })
     item.insert(ignore_permissions=True)
     return item.name
+
+def reset_incoming_on_delete(doc, method=None):
+    """Purchase Invoice deleted -> its Incoming Invoice can be imported again."""
+    if doc.get("custom_document_id"):
+        name = frappe.db.get_value("E-Invoice Incoming Invoice", {"document_id": doc.custom_document_id}, "name")
+        if name:
+            frappe.db.set_value("E-Invoice Incoming Invoice", name, "status", "Not Submitted")
+
+def reset_self_billed_on_delete(doc, method=None):
+    """Sales Invoice from a self-billed document deleted -> it can be imported again."""
+    if doc.get("custom_document_id"):
+        name = frappe.db.get_value("E-Invoice Incoming Invoice", {"document_id": doc.custom_document_id}, "name")
+        if name:
+            frappe.db.set_value("E-Invoice Incoming Invoice", name, "status", "Self-Billed (Sales)")

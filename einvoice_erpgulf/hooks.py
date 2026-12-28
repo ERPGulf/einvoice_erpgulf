@@ -138,11 +138,13 @@ doc_events = {
         "on_submit": "einvoice_erpgulf.core.submit_sales.generate_and_send_einvoice",
         "before_submit": "einvoice_erpgulf.core.validation.validate_accredited_service_provider",
         "before_cancel": "einvoice_erpgulf.core.validation.block_cancel_if_reported",
+        "on_trash": "einvoice_erpgulf.core.incoming.reset_self_billed_on_delete",
     },
     "Purchase Invoice": {
         "on_submit": "einvoice_erpgulf.core.send_purchase.generate_and_send_einvoice",
         "before_submit": "einvoice_erpgulf.core.validation.validate_accredited_service_provider",
         "before_cancel": "einvoice_erpgulf.core.validation.block_cancel_if_reported",
+        "on_trash": "einvoice_erpgulf.core.incoming.reset_incoming_on_delete",
     },
 }
 
