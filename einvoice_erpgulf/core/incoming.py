@@ -152,8 +152,27 @@ def create_purchase_invoice_from_fta(docname: str):
         pi.currency = parsed.get("currency") or "AED"
         pi.bill_no = invoice_json.get("document_identifier")
         pi.bill_date = parsed.get("posting_date")
+        is_return = str(invoice_json.get("document_type")) == "381"
+        if is_return:
+            pi.is_return = 1
+            ref = (invoice_json.get("document_references") or [{}])[0]
+            original = ref.get("document_identifier") or ref.get("id")
+            if original:
+                pi.return_against = frappe.db.get_value(
+                    "Purchase Invoice",
+                    {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0},
+                    "name",
+                )
         # update_stock removed — avoids stock account/warehouse mismatch error
-
+        # VAT Category from the invoice (S / Z / E / AE / O / N)
+        tax_category = ((invoice_json.get("tax_totals") or [{}])[0].get("tax_category")
+                        or ((invoice_json.get("invoice_lines") or [{}])[0].get("tax_category")))
+        if tax_category:
+            field = pi.meta.get_field("custom_vat_category")
+            option = next((o for o in (field.options or "").split("\n")
+                           if o.split(" - ", 1)[0].strip() == tax_category), None) if field else None
+            if option:
+                pi.custom_vat_category = option
         # Set document identifier if custom field exists
         if frappe.db.exists("Custom Field", {"dt": "Purchase Invoice", "fieldname": "custom_document_id"}):
             # Same Document ID as the E-Invoice Incoming Invoice record, so
@@ -200,7 +219,7 @@ def create_purchase_invoice_from_fta(docname: str):
                 "item_code": item_code,
                 "item_name": line.get("name"),
                 "description": line.get("description"),
-                "qty": line.get("qty") or 1,
+                "qty": -abs(line.get("qty") or 1) if is_return else abs(line.get("qty") or 1),
                 "uom": line.get("uom") or "Nos",
                 "rate": line.get("rate") or 0,
                 "amount": line.get("amount") or 0,
@@ -208,24 +227,32 @@ def create_purchase_invoice_from_fta(docname: str):
             })
 
         # 7. Add taxes
-                # 7. VAT exactly as on the supplier's invoice (invoice_totals.tax_amount)
+        # 7. VAT exactly as on the supplier's invoice, with the template that matches its rate
         vat_amount = float((invoice_json.get("invoice_totals") or {}).get("tax_amount") or 0)
+        vat_rate = float(invoice_lines[0].get("vat_rate") or 0)
+
+        template = frappe.db.sql("""
+            select p.name, t.account_head
+            from `tabPurchase Taxes and Charges Template` p
+            join `tabPurchase Taxes and Charges` t on t.parent = p.name
+            where p.company = %s and p.disabled = 0 and t.rate = %s
+            limit 1""", (company, vat_rate), as_dict=True)
+
+        if template:
+            pi.taxes_and_charges = template[0].name
+
         if vat_amount:
-            vat_rate = invoice_lines[0].get("vat_rate") or 5
-            tax_account = (
-                frappe.db.get_value("Account", {"account_name": "VAT 5%", "company": company, "is_group": 0}, "name")
-                or frappe.db.get_value("Account", {"account_type": "Tax", "company": company, "is_group": 0,
-                                                   "account_name": ["like", "%VAT%"]}, "name")
-            )
+            tax_account = (template[0].account_head if template else None) or frappe.db.get_value(
+                "Account", {"account_type": "Tax", "company": company, "is_group": 0,
+                            "account_name": ["like", "%VAT%"]}, "name")
             if not tax_account:
-                frappe.throw(_("No VAT account found for {0}. Create a Tax account with 'VAT' in its name.").format(company))
+                frappe.throw(_("No VAT account found for {0}.").format(company))
             pi.append("taxes", {
                 "charge_type": "Actual",
                 "account_head": tax_account,
-                "tax_amount": vat_amount,
-                "description": f"VAT {vat_rate}%",
+                "tax_amount": -abs(vat_amount) if is_return else abs(vat_amount),
+                "description": f"VAT {vat_rate:g}%",
             })
-
         # 8. Payment means - the JSON gives a bare code ("1"), the field
         # needs the full option ("1 - Instrument not defined")
         pm_option = _payment_means_option(parsed.get("payment_means_code"))
@@ -424,3 +451,17 @@ def _item_for_line(line):
     })
     item.insert(ignore_permissions=True)
     return item.name
+
+def reset_incoming_on_delete(doc, method=None):
+    """Purchase Invoice deleted -> its Incoming Invoice can be imported again."""
+    if doc.get("custom_document_id"):
+        name = frappe.db.get_value("E-Invoice Incoming Invoice", {"document_id": doc.custom_document_id}, "name")
+        if name:
+            frappe.db.set_value("E-Invoice Incoming Invoice", name, "status", "Not Submitted")
+
+def reset_self_billed_on_delete(doc, method=None):
+    """Sales Invoice from a self-billed document deleted -> it can be imported again."""
+    if doc.get("custom_document_id"):
+        name = frappe.db.get_value("E-Invoice Incoming Invoice", {"document_id": doc.custom_document_id}, "name")
+        if name:
+            frappe.db.set_value("E-Invoice Incoming Invoice", name, "status", "Self-Billed (Sales)")
