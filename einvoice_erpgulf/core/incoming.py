@@ -158,12 +158,7 @@ def create_purchase_invoice_from_fta(docname: str,naming_series: str | None = No
             ref = (invoice_json.get("document_references") or [{}])[0]
             original = ref.get("document_identifier") or ref.get("id")
             if original:
-                pi.return_against = (
-                    frappe.db.get_value("Purchase Invoice",
-                        {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0}, "name")
-                    or frappe.db.get_value("Purchase Invoice",
-                        {"supplier": supplier, "custom_document_id": original, "docstatus": 1, "is_return": 0}, "name")
-                )
+                pi.return_against = _original_purchase_invoice(original, supplier)
                 if not pi.return_against:
                     pi.remarks = _("Credit note against supplier invoice {0} - original Purchase Invoice not found "
                                    "or not submitted. Select 'Return Against' manually.").format(original)
@@ -482,3 +477,28 @@ def reset_self_billed_on_delete(doc, method=None):
         name = frappe.db.get_value("E-Invoice Incoming Invoice", {"document_id": doc.custom_document_id}, "name")
         if name:
             frappe.db.set_value("E-Invoice Incoming Invoice", name, "status", "Self-Billed (Sales)")
+
+
+
+def _original_purchase_invoice(original, supplier):
+    """Original PI for a credit note: first by the original invoice's document_identifier
+    (the incoming document it was imported from), then by Supplier + Bill No."""
+    incoming_ids = frappe.get_all(
+        "E-Invoice Incoming Invoice",
+        filters={"submit_response": ["like", f'%"document_identifier": "{original}"%']},
+        pluck="document_id",
+    )
+    if incoming_ids:
+        name = frappe.db.get_value(
+            "Purchase Invoice",
+            {"custom_document_id": ["in", incoming_ids], "supplier": supplier, "docstatus": 1, "is_return": 0},
+            "name",
+        )
+        if name:
+            return name
+
+    return frappe.db.get_value(
+        "Purchase Invoice",
+        {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0},
+        "name",
+    )
