@@ -73,7 +73,7 @@ def get_fta_incoming_invoices():
 
 
 @frappe.whitelist()
-def create_purchase_invoice_from_fta(docname: str):
+def create_purchase_invoice_from_fta(docname: str,naming_series: str | None = None):
     """
     Read the JSON file from E-Invoice Incoming Invoice doc
     and create a Purchase Invoice from it as Draft
@@ -158,15 +158,21 @@ def create_purchase_invoice_from_fta(docname: str):
             ref = (invoice_json.get("document_references") or [{}])[0]
             original = ref.get("document_identifier") or ref.get("id")
             if original:
-                pi.return_against = frappe.db.get_value(
-                    "Purchase Invoice",
-                    {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0},
-                    "name",
+                pi.return_against = (
+                    frappe.db.get_value("Purchase Invoice",
+                        {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0}, "name")
+                    or frappe.db.get_value("Purchase Invoice",
+                        {"supplier": supplier, "custom_document_id": original, "docstatus": 1, "is_return": 0}, "name")
                 )
+                if not pi.return_against:
+                    pi.remarks = _("Credit note against supplier invoice {0} - original Purchase Invoice not found "
+                                   "or not submitted. Select 'Return Against' manually.").format(original)
             series = (pi.meta.get_field("naming_series").options or "").split("\n")
             ret_series = next((s for s in series if "RET" in s.upper()), None)
             if ret_series:
                 pi.naming_series = ret_series
+        if naming_series:
+            pi.naming_series = naming_series
         # update_stock removed — avoids stock account/warehouse mismatch error
         # VAT Category from the invoice (S / Z / E / AE / O / N)
         tax_category = ((invoice_json.get("tax_totals") or [{}])[0].get("tax_category")
@@ -318,7 +324,7 @@ def get_self_billed_incoming_invoices():
 
 
 @frappe.whitelist()
-def create_sales_invoice_from_self_billed(docname: str):
+def create_sales_invoice_from_self_billed(docname: str, naming_series: str | None = None):
     """A customer self-billed us (389 / 261): create a draft Sales Invoice
     (return for 261). Never sent to FTA again - the customer already reported it."""
     frappe.has_permission("Sales Invoice", "create", throw=True)
@@ -380,6 +386,8 @@ def create_sales_invoice_from_self_billed(docname: str):
             ret_series = next((s for s in series if "RET" in s.upper()), None)
             if ret_series:
                 si.naming_series = ret_series
+        if naming_series:
+            si.naming_series = naming_series
         for line in parsed.get("lines") or []:
             item_code = _item_for_line(line)
             qty = abs(line.get("qty") or 1)

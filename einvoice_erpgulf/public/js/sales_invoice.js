@@ -228,13 +228,18 @@ frappe.ui.form.on("Sales Invoice", {
                         fields: [{
                             fieldname: "docname", fieldtype: "Select", label: __("Document"), reqd: 1,
                             options: rows.map(x => x.name),
+                        }, {
+                            fieldname: "naming_series", fieldtype: "Select", label: __("Series"),
+                            options: [""].concat((frappe.meta.get_docfield("Sales Invoice", "naming_series").options || "")
+                                .split("\n").filter(Boolean)),
+                            description: __("Leave empty to use the default (return series for credit notes)"),
                         }],
                         primary_action_label: __("Create Sales Invoice"),
                         primary_action(values) {
                             d.hide();
                             frappe.call({
                                 method: "einvoice_erpgulf.core.incoming.create_sales_invoice_from_self_billed",
-                                args: { docname: values.docname },
+                                args: { docname: values.docname, naming_series: values.naming_series },
                                 freeze: true,
                                 callback(res) {
                                     const m = res.message || {};

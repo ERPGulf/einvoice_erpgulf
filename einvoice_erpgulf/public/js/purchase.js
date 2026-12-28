@@ -309,14 +309,28 @@ function show_fta_invoices_dialog(frm, invoices) {
             return;
         }
 
-        btn.prop('disabled', true).text('Importing...');
-        process_invoices_sequentially(selected_rows, 0, [], dialog, frm);
+        const series = (frappe.meta.get_docfield("Purchase Invoice", "naming_series").options || "")
+            .split("\n").filter(Boolean);
+
+        frappe.prompt(
+            {
+                fieldname: "naming_series", label: __("Series"), fieldtype: "Select",
+                options: [""].concat(series),
+                description: __("Leave empty to use the default (return series for credit notes)")
+            },
+            (values) => {
+                btn.prop('disabled', true).text('Importing...');
+                process_invoices_sequentially(selected_rows, 0, [], dialog, frm, values.naming_series);
+            },
+            __("Select Naming Series"),
+            __("Import")
+        );
     });
 
     dialog.show();
 }
 
-function process_invoices_sequentially(rows, index, results, dialog, frm) {
+function process_invoices_sequentially(rows, index, results, dialog, frm, naming_series) {
     console.log(`Processing ${index + 1} of ${rows.length}`);
 
     if (index >= rows.length) {
@@ -376,13 +390,13 @@ function process_invoices_sequentially(rows, index, results, dialog, frm) {
             document_id: row.document_id,
             error: 'Could not resolve docname'
         });
-        process_invoices_sequentially(rows, index + 1, results, dialog, frm);
+        process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series);
         return;
     }
 
     frappe.call({
         method: 'einvoice_erpgulf.core.incoming.create_purchase_invoice_from_fta',
-        args: { docname: docname },
+        args: { docname: docname, naming_series: naming_series },
         freeze: true,
         freeze_message: __("Importing {0}...", [row.document_id]),
         callback: function (r) {
@@ -410,7 +424,7 @@ function process_invoices_sequentially(rows, index, results, dialog, frm) {
                     error: 'Unexpected response — check console'
                 });
             }
-            process_invoices_sequentially(rows, index + 1, results, dialog, frm);
+            process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series);
         },
         error: function (err) {
             console.error("Call error:", err);
@@ -419,7 +433,7 @@ function process_invoices_sequentially(rows, index, results, dialog, frm) {
                 document_id: row.document_id,
                 error: err.message || 'Server error'
             });
-            process_invoices_sequentially(rows, index + 1, results, dialog, frm);
+            process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series);
         }
     });
 }
