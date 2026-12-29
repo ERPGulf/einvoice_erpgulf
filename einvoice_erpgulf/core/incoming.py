@@ -230,7 +230,22 @@ def create_purchase_invoice_from_fta(docname: str,naming_series: str | None = No
                 "amount": line.get("amount") or 0,
                 "expense_account": expense_account,
             })
+        # Return: link each row to the matching row of the original invoice (ERPNext needs this)
+        if is_return and pi.return_against:
+            by_item = {}
+            for r in frappe.get_all("Purchase Invoice Item",
+                                    filters={"parent": pi.return_against},
+                                    fields=["name", "item_code"], order_by="idx"):
+                by_item.setdefault(r.item_code, r.name)
 
+            if all(row.item_code in by_item for row in pi.items):
+                for row in pi.items:
+                    row.purchase_invoice_item = by_item[row.item_code]
+            else:
+                missing = ", ".join(row.item_code for row in pi.items if row.item_code not in by_item)
+                pi.remarks = _("Items {0} are not in original invoice {1}. Select 'Return Against' manually.").format(
+                    missing, pi.return_against)
+                pi.return_against = None
         # 7. Add taxes
         # 7. VAT exactly as on the supplier's invoice, with the template that matches its rate
         vat_amount = float((invoice_json.get("invoice_totals") or {}).get("tax_amount") or 0)
@@ -394,6 +409,16 @@ def create_sales_invoice_from_self_billed(docname: str, naming_series: str | Non
                 "rate": line.get("rate") or 0,
             })
 
+        if is_return and si.return_against:
+            by_item = {}
+            for r in frappe.get_all("Sales Invoice Item", filters={"parent": si.return_against},
+                                    fields=["name", "item_code"], order_by="idx"):
+                by_item.setdefault(r.item_code, r.name)
+            if all(row.item_code in by_item for row in si.items):
+                for row in si.items:
+                    row.sales_invoice_item = by_item[row.item_code]
+            else:
+                si.return_against = None
         # Company's default Sales Taxes and Charges Template, if any line has VAT
         if any((l.get("vat_rate") or 0) > 0 for l in parsed.get("lines") or []):
             from erpnext.controllers.accounts_controller import get_default_taxes_and_charges
