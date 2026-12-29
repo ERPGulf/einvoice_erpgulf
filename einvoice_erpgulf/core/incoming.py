@@ -73,7 +73,7 @@ def get_fta_incoming_invoices():
 
 
 @frappe.whitelist()
-def create_purchase_invoice_from_fta(docname: str,naming_series: str | None = None):
+def create_purchase_invoice_from_fta(docname: str, naming_series: str | None = None, item_code: str | None = None):
     """
     Read the JSON file from E-Invoice Incoming Invoice doc
     and create a Purchase Invoice from it as Draft
@@ -217,11 +217,12 @@ def create_purchase_invoice_from_fta(docname: str,naming_series: str | None = No
         if not invoice_lines:
             frappe.throw(_("No invoice lines found in the JSON file"))
 
+        default_item = item_code
         for line in invoice_lines:
-            item_code = _item_for_line(line)
+            row_item = default_item or _item_for_line(line)
 
             pi.append("items", {
-                "item_code": item_code,
+                "item_code": row_item,
                 "item_name": line.get("name"),
                 "description": line.get("description"),
                 "qty": -abs(line.get("qty") or 1) if is_return else abs(line.get("qty") or 1),
@@ -232,17 +233,20 @@ def create_purchase_invoice_from_fta(docname: str,naming_series: str | None = No
             })
         # Return: link each row to the matching row of the original invoice (ERPNext needs this)
         if is_return and pi.return_against:
-            by_item = {}
-            for r in frappe.get_all("Purchase Invoice Item",
-                                    filters={"parent": pi.return_against},
+            orig_rows = {}
+            for r in frappe.get_all("Purchase Invoice Item", filters={"parent": pi.return_against},
                                     fields=["name", "item_code"], order_by="idx"):
-                by_item.setdefault(r.item_code, r.name)
+                orig_rows.setdefault(r.item_code, []).append(r.name)
 
-            if all(row.item_code in by_item for row in pi.items):
+            if all(orig_rows.get(row.item_code) for row in pi.items):
+                used = {}
                 for row in pi.items:
-                    row.purchase_invoice_item = by_item[row.item_code]
+                    names = orig_rows[row.item_code]
+                    i = used.get(row.item_code, 0)
+                    row.purchase_invoice_item = names[min(i, len(names) - 1)]
+                    used[row.item_code] = i + 1
             else:
-                missing = ", ".join(row.item_code for row in pi.items if row.item_code not in by_item)
+                missing = ", ".join(row.item_code for row in pi.items if not orig_rows.get(row.item_code))
                 pi.remarks = _("Items {0} are not in original invoice {1}. Select 'Return Against' manually.").format(
                     missing, pi.return_against)
                 pi.return_against = None
@@ -334,7 +338,7 @@ def get_self_billed_incoming_invoices():
 
 
 @frappe.whitelist()
-def create_sales_invoice_from_self_billed(docname: str, naming_series: str | None = None):
+def create_sales_invoice_from_self_billed(docname: str, naming_series: str | None = None, item_code: str | None = None):
     """A customer self-billed us (389 / 261): create a draft Sales Invoice
     (return for 261). Never sent to FTA again - the customer already reported it."""
     frappe.has_permission("Sales Invoice", "create", throw=True)
@@ -398,11 +402,13 @@ def create_sales_invoice_from_self_billed(docname: str, naming_series: str | Non
                 si.naming_series = ret_series
         if naming_series:
             si.naming_series = naming_series
+        default_item = item_code
         for line in parsed.get("lines") or []:
-            item_code = _item_for_line(line)
+            row_item = default_item or _item_for_line(line)
             qty = abs(line.get("qty") or 1)
             si.append("items", {
-                "item_code": item_code,
+                "item_code": row_item,
+                "item_name": line.get("name"),
                 "description": line.get("description"),
                 "qty": -qty if is_return else qty,
                 "uom": line.get("uom") or "Nos",
