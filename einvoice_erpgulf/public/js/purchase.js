@@ -313,14 +313,20 @@ function show_fta_invoices_dialog(frm, invoices) {
             .split("\n").filter(Boolean);
 
         frappe.prompt(
-            {
-                fieldname: "naming_series", label: __("Series"), fieldtype: "Select",
-                options: [""].concat(series),
-                description: __("Leave empty to use the default (return series for credit notes)")
-            },
+            [
+                {
+                    fieldname: "naming_series", label: __("Series"), fieldtype: "Select",
+                    options: [""].concat(series),
+                    description: __("Leave empty to use the default (return series for credit notes)")
+                },
+                {
+                    fieldname: "item_code", label: __("Item for all lines"), fieldtype: "Link", options: "Item",
+                    description: __("e.g. IT Services / MISC Expense. Leave empty to match or create items by line name")
+                }
+            ],
             (values) => {
                 btn.prop('disabled', true).text('Importing...');
-                process_invoices_sequentially(selected_rows, 0, [], dialog, frm, values.naming_series);
+                process_invoices_sequentially(selected_rows, 0, [], dialog, frm, values.naming_series, values.item_code);
             },
             __("Select Naming Series"),
             __("Import")
