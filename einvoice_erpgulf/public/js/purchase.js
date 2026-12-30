@@ -336,7 +336,7 @@ function show_fta_invoices_dialog(frm, invoices) {
     dialog.show();
 }
 
-function process_invoices_sequentially(rows, index, results, dialog, frm, naming_series) {
+function process_invoices_sequentially(rows, index, results, dialog, frm, naming_series, item_code) {
     console.log(`Processing ${index + 1} of ${rows.length}`);
 
     if (index >= rows.length) {
@@ -396,13 +396,13 @@ function process_invoices_sequentially(rows, index, results, dialog, frm, naming
             document_id: row.document_id,
             error: 'Could not resolve docname'
         });
-        process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series);
+        process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series, item_code);
         return;
     }
 
     frappe.call({
         method: 'einvoice_erpgulf.core.incoming.create_purchase_invoice_from_fta',
-        args: { docname: docname, naming_series: naming_series },
+        args: { docname: docname, naming_series: naming_series, item_code: item_code },
         freeze: true,
         freeze_message: __("Importing {0}...", [row.document_id]),
         callback: function (r) {
@@ -430,7 +430,7 @@ function process_invoices_sequentially(rows, index, results, dialog, frm, naming
                     error: 'Unexpected response — check console'
                 });
             }
-            process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series);
+            process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series, item_code);
         },
         error: function (err) {
             console.error("Call error:", err);
@@ -439,7 +439,7 @@ function process_invoices_sequentially(rows, index, results, dialog, frm, naming
                 document_id: row.document_id,
                 error: err.message || 'Server error'
             });
-            process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series);
+            process_invoices_sequentially(rows, index + 1, results, dialog, frm, naming_series, item_code);
         }
     });
 }
@@ -463,7 +463,7 @@ frappe.ui.form.on('Purchase Invoice', {
                 match_and_approve_fta(frm);
             });
 
-            if (frm.doc.custom_document_id) {
+            if (frm.doc.custom_document_id && frm.doc.custom_document_id !== 'Not Submitted') {
                 check_fta_match_status(frm);
             }
         }
@@ -471,7 +471,7 @@ frappe.ui.form.on('Purchase Invoice', {
 });
 
 function match_and_approve_fta(frm) {
-    if (!frm.doc.custom_document_id) {
+    if (!frm.doc.custom_document_id || frm.doc.custom_document_id === 'Not Submitted') {
         frappe.msgprint({
             title: __('Missing Document ID'),
             message: __('This Purchase Invoice has no Document ID to match against.'),

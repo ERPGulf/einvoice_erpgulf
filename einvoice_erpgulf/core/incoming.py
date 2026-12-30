@@ -3,6 +3,7 @@ create Purchase Invoices from them."""
 import frappe
 import json
 from frappe import _
+from frappe.utils import flt
 from einvoice_erpgulf.core.provider_settings import get_active_provider_settings
 from einvoice_erpgulf.core.registry import _providers, get_adapter
 
@@ -533,3 +534,55 @@ def _original_purchase_invoice(original, supplier):
         {"supplier": supplier, "bill_no": original, "docstatus": 1, "is_return": 0},
         "name",
     )
+
+
+@frappe.whitelist()
+def link_incoming_to_existing_invoice(docname, invoice_doctype, invoice_name):
+    """Link an Incoming e-invoice to a Purchase/Sales Invoice that was entered manually."""
+    if invoice_doctype not in ("Purchase Invoice", "Sales Invoice"):
+        frappe.throw(_("Invalid invoice type"))
+
+    incoming = frappe.get_doc("E-Invoice Incoming Invoice", docname)
+    if incoming.status == "Submitted":
+        frappe.throw(_("This e-invoice is already linked or imported."))
+
+    # read the attached JSON
+    file_doc = frappe.get_doc("File", {"file_url": incoming.incoming_invoice_file})
+    data = json.loads(file_doc.get_content())
+    data = data.get("data", {}).get("document") or data.get("document") or data
+
+    inv = frappe.get_doc(invoice_doctype, invoice_name)
+
+    # 1. already linked to another e-invoice?
+    existing_id = inv.get("custom_document_id")
+    if existing_id and existing_id not in ("Not Submitted", incoming.name):
+        frappe.throw(_("{0} is already linked to e-invoice {1}").format(invoice_name, existing_id))
+
+    # 2. supplier VAT must match (purchase only)
+    if invoice_doctype == "Purchase Invoice":
+        json_vat = (((data.get("issuing_party") or {}).get("identifiers") or {})
+                    .get("AE:VAT") or {}).get("value")
+        sup_vat = frappe.db.get_value("Supplier", inv.supplier, "tax_id")
+        if json_vat and sup_vat and json_vat != sup_vat:
+            frappe.throw(_("Supplier VAT does not match. E-invoice: {0}, Supplier: {1}")
+                         .format(json_vat, sup_vat))
+
+    # 3. grand total must match (allow 1 AED rounding)
+    json_total = flt((data.get("invoice_totals") or {}).get("payable_amount"))
+    if abs(abs(flt(inv.grand_total)) - abs(json_total)) > 1:
+        frappe.throw(_("Total does not match. E-invoice: {0}, Invoice: {1}")
+                     .format(json_total, inv.grand_total))
+    # 4. VAT amount must match (allow 1 AED rounding)
+    json_tax = flt((data.get("invoice_totals") or {}).get("tax_amount"))
+    if abs(abs(flt(inv.total_taxes_and_charges)) - abs(json_tax)) > 1:
+        frappe.throw(_("VAT amount does not match. E-invoice: {0}, Invoice: {1}")
+                     .format(json_tax, inv.total_taxes_and_charges))
+    # link (db_set works on submitted invoices too)
+    inv.db_set("custom_document_id", incoming.name)
+    if invoice_doctype == "Purchase Invoice" and not inv.bill_no:
+        inv.db_set("bill_no", data.get("document_identifier"))
+
+    incoming.db_set("status", "Submitted")
+    frappe.db.commit()
+
+    return _("E-invoice {0} linked to {1}").format(incoming.name, invoice_name)
