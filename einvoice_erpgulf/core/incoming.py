@@ -555,7 +555,7 @@ def link_incoming_to_existing_invoice(docname, invoice_doctype, invoice_name):
 
     # 1. already linked to another e-invoice?
     existing_id = inv.get("custom_document_id")
-    if existing_id and existing_id not in ("Not Submitted", incoming.name):
+    if existing_id and existing_id not in ("Not Submitted", incoming.document_id):
         frappe.throw(_("{0} is already linked to e-invoice {1}").format(invoice_name, existing_id))
 
     # 2. supplier VAT must match (purchase only)
@@ -578,7 +578,7 @@ def link_incoming_to_existing_invoice(docname, invoice_doctype, invoice_name):
         frappe.throw(_("VAT amount does not match. E-invoice: {0}, Invoice: {1}")
                      .format(json_tax, inv.total_taxes_and_charges))
     # link (db_set works on submitted invoices too)
-    inv.db_set("custom_document_id", incoming.name)
+    inv.db_set("custom_document_id", incoming.document_id or incoming.name)
     if invoice_doctype == "Purchase Invoice" and not inv.bill_no:
         inv.db_set("bill_no", data.get("document_identifier"))
 
