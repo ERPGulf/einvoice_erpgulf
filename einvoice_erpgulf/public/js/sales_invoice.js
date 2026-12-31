@@ -258,4 +258,29 @@ frappe.ui.form.on("Sales Invoice", {
             });
         }, __("Get Items From"));
     },
+}); frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        const linked = frm.doc.custom_document_id && frm.doc.custom_document_id !== "Not Submitted";
+        if (frm.doc.docstatus !== 1 || linked) return;
+
+        frm.add_custom_button(__("Link Dashboard E-Invoice"), () => {
+            frappe.prompt([{
+                fieldname: "document_id", fieldtype: "Data", reqd: 1,
+                label: __("E-Invoice Document ID"),
+                description: __("Copy the Document ID from the ASP dashboard")
+            }], (v) => {
+                frappe.call({
+                    method: "einvoice_erpgulf.core.incoming.link_sales_invoice_to_einvoice",
+                    args: { invoice_name: frm.doc.name, document_id: v.document_id },
+                    freeze: true,
+                    callback(r) {
+                        if (r.message) {
+                            frappe.show_alert({ message: r.message, indicator: "green" });
+                            frm.reload_doc();
+                        }
+                    }
+                });
+            }, __("Link Dashboard E-Invoice"), __("Link"));
+        }, __("E-Invoice"));
+    }
 });
