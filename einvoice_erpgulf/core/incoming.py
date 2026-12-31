@@ -586,3 +586,67 @@ def link_incoming_to_existing_invoice(docname, invoice_doctype, invoice_name):
     frappe.db.commit()
 
     return _("E-invoice {0} linked to {1}").format(incoming.name, invoice_name)
+
+@frappe.whitelist()
+def link_sales_invoice_to_einvoice(invoice_name, document_id):
+    """Link a Sales Invoice to an e-invoice that was sent from the ASP (Flick) dashboard."""
+    import requests
+    document_id = (document_id or "").strip()
+    if not document_id:
+        frappe.throw(_("Enter the Document ID from the dashboard"))
+
+    si = frappe.get_doc("Sales Invoice", invoice_name)
+    if si.docstatus != 1:
+        frappe.throw(_("Submit the Sales Invoice first, then link it."))
+
+    if si.get("custom_document_id") not in (None, "", "Not Submitted"):
+        frappe.throw(_("{0} is already linked to e-invoice {1}").format(si.name, si.custom_document_id))
+
+    other = frappe.db.get_value("Sales Invoice",
+        {"custom_document_id": document_id, "docstatus": ["<", 2], "name": ["!=", si.name]}, "name")
+    if other:
+        frappe.throw(_("This e-invoice is already linked to {0}").format(other))
+
+    # fetch the document from the ASP
+    adapter = get_adapter(get_active_provider_settings(si.company))
+    response = requests.get(
+        adapter._participant_url(f"/documents/{document_id}"),
+        headers=adapter.get_auth_headers(),
+        timeout=60,
+    )
+    if response.status_code != 200:
+        frappe.throw(_("Could not fetch the e-invoice from the dashboard: {0}").format(response.text[:300]))
+
+    data = (response.json() or {}).get("data") or {}
+    if data.get("direction") and data.get("direction") != "outgoing":
+        frappe.throw(_("This is a received e-invoice, not one sent by you. Use Incoming Invoices for it."))
+    doc = data.get("document") or {}
+
+    # 1. customer VAT must match
+    json_vat = (((doc.get("receiving_party") or {}).get("identifiers") or {}).get("AE:VAT") or {}).get("value")
+    cust_vat = frappe.db.get_value("Customer", si.customer, "tax_id")
+    if json_vat and cust_vat and json_vat != cust_vat:
+        frappe.throw(_("Customer VAT does not match. E-invoice: {0}, Customer: {1}").format(json_vat, cust_vat))
+
+    # 2. grand total and VAT must match (allow 1 AED rounding)
+    totals = doc.get("invoice_totals") or {}
+    if abs(abs(flt(si.grand_total)) - abs(flt(totals.get("payable_amount")))) > 1:
+        frappe.throw(_("Total does not match. E-invoice: {0}, Invoice: {1}")
+                     .format(totals.get("payable_amount"), si.grand_total))
+    if abs(abs(flt(si.total_taxes_and_charges)) - abs(flt(totals.get("tax_amount")))) > 1:
+        frappe.throw(_("VAT amount does not match. E-invoice: {0}, Invoice: {1}")
+                     .format(totals.get("tax_amount"), si.total_taxes_and_charges))
+
+    # link
+    reporting = (data.get("reporting") or {}).get("status") or data.get("reporting_status")
+    si.db_set("custom_document_id", document_id)
+    si.db_set("custom_submit_response", json.dumps({"data": {
+        "document_id": document_id,
+        "document_identifier": data.get("document_identifier"),
+    }}))
+    si.db_set("custom_einvoice_status", "Success")
+    if reporting:
+        si.db_set("custom_reporting_status", str(reporting).title())
+    frappe.db.commit()
+
+    return _("{0} linked to e-invoice {1}").format(si.name, data.get("document_identifier") or document_id)
