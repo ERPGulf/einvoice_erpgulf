@@ -554,3 +554,30 @@ function check_fta_match_status(frm) {
         }
     });
 }
+
+frappe.ui.form.on("Purchase Invoice", {
+    refresh(frm) {
+        const linked = frm.doc.custom_document_id && frm.doc.custom_document_id !== "Not Submitted";
+        if (frm.doc.docstatus !== 1 || linked) return;
+
+        frm.add_custom_button(__("Link Dashboard E-Invoice"), () => {
+            frappe.prompt([{
+                fieldname: "document_id", fieldtype: "Data", reqd: 1,
+                label: __("E-Invoice Document ID"),
+                description: __("Copy the Document ID from the ASP dashboard")
+            }], (v) => {
+                frappe.call({
+                    method: "einvoice_erpgulf.core.incoming.link_sales_invoice_to_einvoice",
+                    args: { invoice_name: frm.doc.name, document_id: v.document_id, doctype: "Purchase Invoice" },
+                    freeze: true,
+                    callback(r) {
+                        if (r.message) {
+                            frappe.show_alert({ message: r.message, indicator: "green" });
+                            frm.reload_doc();
+                        }
+                    }
+                });8
+            }, __("Link Dashboard E-Invoice"), __("Link"));
+        }, __("E-Invoice"));
+    }
+});

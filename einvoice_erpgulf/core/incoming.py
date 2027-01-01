@@ -515,6 +515,13 @@ def reset_self_billed_on_delete(doc, method=None):
 def _original_purchase_invoice(original, supplier):
     """Original PI for a credit note: first by the original invoice's document_identifier
     (the incoming document it was imported from), then by Supplier + Bill No."""
+    name = frappe.db.get_value(
+        "Purchase Invoice",
+        {"custom_document_id": original, "supplier": supplier, "docstatus": 1, "is_return": 0},
+        "name",
+    )
+    if name:
+        return name
     incoming_ids = frappe.get_all(
         "E-Invoice Incoming Invoice",
         filters={"submit_response": ["like", f'%"document_identifier": "{original}"%']},
@@ -588,21 +595,23 @@ def link_incoming_to_existing_invoice(docname, invoice_doctype, invoice_name):
     return _("E-invoice {0} linked to {1}").format(incoming.name, invoice_name)
 
 @frappe.whitelist()
-def link_sales_invoice_to_einvoice(invoice_name, document_id):
-    """Link a Sales Invoice to an e-invoice that was sent from the ASP (Flick) dashboard."""
+def link_sales_invoice_to_einvoice(invoice_name, document_id, doctype="Sales Invoice"):
+    """Link a Sales Invoice / self-billed Purchase Invoice to an e-invoice sent from the ASP dashboard."""
     import requests
+    if doctype not in ("Sales Invoice", "Purchase Invoice"):
+        frappe.throw(_("Invalid invoice type"))
     document_id = (document_id or "").strip()
     if not document_id:
         frappe.throw(_("Enter the Document ID from the dashboard"))
 
-    si = frappe.get_doc("Sales Invoice", invoice_name)
+    si = frappe.get_doc(doctype, invoice_name)
     if si.docstatus != 1:
-        frappe.throw(_("Submit the Sales Invoice first, then link it."))
+        frappe.throw(_("Submit the invoice first (with Submit to Tax Authority unticked), then link it."))
 
     if si.get("custom_document_id") not in (None, "", "Not Submitted"):
         frappe.throw(_("{0} is already linked to e-invoice {1}").format(si.name, si.custom_document_id))
 
-    other = frappe.db.get_value("Sales Invoice",
+    other = frappe.db.get_value(doctype,
         {"custom_document_id": document_id, "docstatus": ["<", 2], "name": ["!=", si.name]}, "name")
     if other:
         frappe.throw(_("This e-invoice is already linked to {0}").format(other))
@@ -622,11 +631,12 @@ def link_sales_invoice_to_einvoice(invoice_name, document_id):
         frappe.throw(_("This is a received e-invoice, not one sent by you. Use Incoming Invoices for it."))
     doc = data.get("document") or {}
 
-    # 1. customer VAT must match
+    # 1. customer / supplier VAT must match
     json_vat = (((doc.get("receiving_party") or {}).get("identifiers") or {}).get("AE:VAT") or {}).get("value")
-    cust_vat = frappe.db.get_value("Customer", si.customer, "tax_id")
-    if json_vat and cust_vat and json_vat != cust_vat:
-        frappe.throw(_("Customer VAT does not match. E-invoice: {0}, Customer: {1}").format(json_vat, cust_vat))
+    party_dt, party = ("Customer", si.customer) if doctype == "Sales Invoice" else ("Supplier", si.supplier)
+    party_vat = frappe.db.get_value(party_dt, party, "tax_id")
+    if json_vat and party_vat and json_vat != party_vat:
+        frappe.throw(_("{0} VAT does not match. E-invoice: {1}, {0}: {2}").format(party_dt, json_vat, party_vat))
 
     # 2. grand total and VAT must match (allow 1 AED rounding)
     totals = doc.get("invoice_totals") or {}

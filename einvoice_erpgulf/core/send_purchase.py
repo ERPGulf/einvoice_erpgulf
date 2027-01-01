@@ -53,6 +53,10 @@ def generate_and_send_einvoice(doc, method=None):
     """on_submit hook (hooks.py) and bulk send. Not callable from the browser."""
     if doc.doctype != "Purchase Invoice":
         return
+    if doc.doctype != "Purchase Invoice":
+        return
+    if method == "on_submit" and not doc.get("custom_submit_to_authority"):
+        return 
     if not frappe.db.get_value("Company", doc.company, "custom_einvoice_enabled"):
         return  # e-invoicing is switched off for this company
 
