@@ -78,6 +78,7 @@ einvoice_providers = {
         # "Fynamics Techno Solutions FZCO": "einvoice_erpgulf.countries.ae.providers.fynamics.adapter.FynamicsAdapter",
         "A-Cube": "einvoice_erpgulf.countries.ae.providers.acube.adapter.ACubeAdapter",
         "KGRN Chartered Accountants": "einvoice_erpgulf.countries.ae.providers.kgrn.adapter.KgrnAdapter",
+        "Defmacro Software DMCC (ClearTax)": "einvoice_erpgulf.countries.ae.providers.cleartax.adapter.ClearTaxAdapter",
     },
     "OM": {
         # Oman-accredited providers, each in its own Oman folder:

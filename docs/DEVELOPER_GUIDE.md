@@ -125,11 +125,14 @@ einvoice_erpgulf/einvoice_erpgulf/
 ├── countries/
 │   ├── ae/
 │   │   ├── profile.py            # AeProfile(PintProfile): 0235, TIN from TRN, emirates, VAT codes, PINT-AE IDs
+│   │   ├── pint_ae.py            # PINT-AE UBL on top of core/standards/ubl (payment means, delivery, legal registration); used by A-Cube and ClearTax
 │   │   ├── fixtures/custom_field.json   # UAE-only fields and labels (Emirate, FZ beneficiary, RCM codes…)
 │   │   └── providers/
 │   │       ├── flick/            # adapter.py, sales_json.py, purchase_json.py
 │   │       ├── marmin/adapter.py
-│   │       └── suntech/adapter.py
+│   │       ├── suntech/adapter.py
+│   │       ├── acube/adapter.py
+│   │       └── cleartax/adapter.py   # PINT-AE UBL → ClearTax JSON
 │   ├── om/   profile.py, fixtures/, providers/      # Oman (PINT-OM)
 │   └── be/   profile.py, fixtures/, providers/      # Belgium (BIS 3.0)
 │
@@ -161,13 +164,13 @@ Before anyone opens an editor, set expectations: most of the app does not care w
 
 ### What does change (this is the adapter)
 
-- **Authentication.** Flick does OAuth `client_credentials` → bearer token. Marmin signs the token request with HMAC-SHA256 of the client id, keyed with the secret, in an `x-marmin-signature` header. Suntech posts to a token endpoint and reports `expires_in`, which the adapter passes to the cache. Future ASPs may use mTLS certificates, signed JWT assertions, or a static key per company. All of that lives inside `_fetch_token` / `get_auth_headers`; the token cache in `base.py` handles expiry either way.
+- **Authentication.** Flick does OAuth `client_credentials` → bearer token. Marmin signs the token request with HMAC-SHA256 of the client id, keyed with the secret, in an `x-marmin-signature` header. Suntech posts to a token endpoint and reports `expires_in`, which the adapter passes to the cache. ClearTax exchanges a static client secret (`api_key`) for a token that never expires but is revoked when a new one is issued, so its adapter renews under a file lock and retries once on 401. Future ASPs may use mTLS certificates, signed JWT assertions, or a static key per company. All of that lives inside `_fetch_token` / `get_auth_headers`; the token cache in `base.py` handles expiry either way.
   *On screen:* the Verify button on Provider Settings; which fields the user fills in differs slightly.
-- **Payload shape.** Same PINT-AE values, different envelope and key names, sometimes a separate builder module (Flick keeps `sales_json.py` / `purchase_json.py`). A future ASP may want raw UBL XML, a multipart upload, or a batch array of invoices. Only `_build_payload` (or the builder module) knows this.
+- **Payload shape.** Same PINT-AE values, different envelope and key names, sometimes a separate builder module (Flick keeps `sales_json.py` / `purchase_json.py`; ClearTax converts the shared `countries/ae/pint_ae.py` UBL to camelCase JSON and sends it base64-encoded). A future ASP may want raw UBL XML, a multipart upload, or a batch array of invoices. Only `_build_payload` (or the builder module) knows this.
   *On screen:* the attached `…_payload.json` on the invoice. Compare one from each ASP and you see the whole difference.
 - **Submit response and status wording.** "ACCEPTED", "SUBMITTED", "VALIDATED", "REPORTED", numeric codes — every ASP has its own vocabulary, and `parse_submit_response` / `get_status_from_document_status` translate it into the app's reporting statuses; `FINAL_REPORTING_STATUSES` says which ones are terminal. Some ASPs answer synchronously with the FTA result; most answer "received" and the real result arrives later.
   *On screen:* the ribbon straight after submit — "Sent to ASP" or already "FTA Reported" — tells you which kind of ASP it is.
-- **How results come back.** Flick exposes a webhook API, so the Subscribe Webhook button calls `register_webhook()`. Marmin and Suntech are portal-only: the URL and secret are pasted in the ASP's portal and the adapter's `register_webhook` throws a message saying so. A future ASP may offer no webhook at all — then rely on the scheduler poll; or may push with HMAC signatures, JWT or a shared UUID — the verification method is adapter code.
+- **How results come back.** Flick exposes a webhook API, so the Subscribe Webhook button calls `register_webhook()`. Marmin and Suntech are portal-only: the URL and secret are pasted in the ASP's portal and the adapter's `register_webhook` throws a message saying so. ClearTax offers no webhook at all, so it relies on the scheduler poll; or may push with HMAC signatures, JWT or a shared UUID — the verification method is adapter code.
   *On screen:* the Webhook URL shown on Provider Settings; rows in *E-Invoice Webhook Log* (or none, for a polling-only ASP).
 - **Documents.** Some ASPs return the signed XML and PDF right after submit (`AUTO_FETCH_DOCUMENTS_ON_SUBMIT = True`); Suntech gives download paths in the status response, so it sets `AUTO_FETCH_DOCUMENTS_ON_SUBMIT = False` and `ATTACH_DOCUMENTS_IN_SYNC = False` and attaches the files inside its own status handling; an ASP may give XML only and no PDF (leave `get_document_pdf` to the base class → "PDF download is not supported"). Future ASPs may hand out a download link with an expiry instead of the file.
   *On screen:* when the XML/PDF attachments appear — immediately or a few minutes later — and whether the PDF button says "not supported".
