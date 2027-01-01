@@ -59,6 +59,7 @@ def _items(body):
 
 
 class ACubeAdapter(BaseAdapter):
+    AUTH_TYPE = "basic"  # A-Cube login email and password
     AUTO_FETCH_DOCUMENTS_ON_SUBMIT = False  # final only after delivery
 
     # ---------------------------------------------------------- auth

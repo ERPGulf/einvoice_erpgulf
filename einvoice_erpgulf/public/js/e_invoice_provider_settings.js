@@ -1,4 +1,7 @@
 frappe.ui.form.on("E-Invoice Provider Settings", {
+    // show the right credential fields as soon as the provider is chosen
+    provider: set_auth_type,
+    company: set_auth_type,
     refresh: function (frm) {
         if (frm.is_new()) {
             return;
@@ -100,3 +103,12 @@ frappe.ui.form.on("E-Invoice Provider Settings", {
         }, __("E-Invoicing"));
     }
 });
+
+function set_auth_type(frm) {
+    if (!frm.doc.provider || !frm.doc.company) return;
+    frappe.call({
+        method: "einvoice_erpgulf.core.registry.provider_auth_type",
+        args: { provider: frm.doc.provider, company: frm.doc.company },
+        callback: (r) => r.message && frm.set_value("auth_type", r.message),
+    });
+}

@@ -14,6 +14,7 @@ class EInvoiceProviderSettings(Document):
 	def validate(self):
 		self.check_provider_registered()
 		self.check_duplicate()
+		self.set_auth_type()
 		self.check_auth_fields()
 		self.enforce_single_enabled_environment()
 		self.set_webhook_url()
@@ -28,6 +29,11 @@ class EInvoiceProviderSettings(Document):
 			frappe.throw(
 				_("The certificate must be attached as a private file. Remove it and attach it again with 'Is Private' ticked.")
 			)
+	def set_auth_type(self):
+		from einvoice_erpgulf.core.registry import provider_auth_type
+
+		self.auth_type = provider_auth_type(self.provider, self.company) or self.auth_type
+
 	def check_auth_fields(self):
 		if self.auth_type == "api_key" and not self.get_password("api_key", raise_exception=False):
 			frappe.throw(_("Please enter the API Key for Auth Type api_key."))

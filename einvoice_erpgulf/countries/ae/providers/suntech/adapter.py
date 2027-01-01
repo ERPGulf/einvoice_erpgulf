@@ -57,6 +57,7 @@ def _address_block(address_data):
 
 
 class SuntechAdapter(BaseAdapter):
+    AUTH_TYPE = "oauth2"
     # XML is generated asynchronously and the PDF only once the invoice is
     # Completed - fetch them later with the Get Document buttons or webhook.
     AUTO_FETCH_DOCUMENTS_ON_SUBMIT = False
