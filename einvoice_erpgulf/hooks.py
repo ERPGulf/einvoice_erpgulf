@@ -78,6 +78,7 @@ einvoice_providers = {
         # "Fynamics Techno Solutions FZCO": "einvoice_erpgulf.countries.ae.providers.fynamics.adapter.FynamicsAdapter",
         "A-Cube": "einvoice_erpgulf.countries.ae.providers.acube.adapter.ACubeAdapter",
         "KGRN Chartered Accountants": "einvoice_erpgulf.countries.ae.providers.kgrn.adapter.KgrnAdapter",
+        "Wafeq FZ-LLC": "einvoice_erpgulf.countries.ae.providers.wafeq.adapter.WafeqAdapter",
     },
     "OM": {
         # Oman-accredited providers, each in its own Oman folder:
@@ -136,13 +137,19 @@ doc_events = {
     },
     "Sales Invoice": {
         "on_submit": "einvoice_erpgulf.core.submit_sales.generate_and_send_einvoice",
-        "before_submit": "einvoice_erpgulf.core.validation.validate_accredited_service_provider",
+        "before_submit": [
+            "einvoice_erpgulf.core.validation.validate_accredited_service_provider",
+            "einvoice_erpgulf.countries.ae.providers.wafeq.checks.check_before_submit",
+        ],
         "before_cancel": "einvoice_erpgulf.core.validation.block_cancel_if_reported",
         "on_trash": "einvoice_erpgulf.core.incoming.reset_self_billed_on_delete",
     },
     "Purchase Invoice": {
         "on_submit": "einvoice_erpgulf.core.send_purchase.generate_and_send_einvoice",
-        "before_submit": "einvoice_erpgulf.core.validation.validate_accredited_service_provider",
+        "before_submit": [
+            "einvoice_erpgulf.core.validation.validate_accredited_service_provider",
+            "einvoice_erpgulf.countries.ae.providers.wafeq.checks.check_before_submit",
+        ],
         "before_cancel": "einvoice_erpgulf.core.validation.block_cancel_if_reported",
         "on_trash": "einvoice_erpgulf.core.incoming.reset_incoming_on_delete",
     },
@@ -160,6 +167,15 @@ fixtures = [
 
 
 # =====================================================================
+# Incoming invoices: Wafeq documents get their discounts and credit notes
+# handled; every other provider's go on to the original function.
+# =====================================================================
+override_whitelisted_methods = {
+    "einvoice_erpgulf.core.incoming.create_purchase_invoice_from_fta": "einvoice_erpgulf.countries.ae.providers.wafeq.incoming.create_draft",
+}
+
+
+# =====================================================================
 # Scheduler
 # =====================================================================
 scheduler_events = {
@@ -172,6 +188,9 @@ scheduler_events = {
         ],
         "17 * * * *": [
             "einvoice_erpgulf.countries.ae.providers.kgrn.adapter.pull_incoming_scheduled",
+        ],
+        "41 * * * *": [
+            "einvoice_erpgulf.countries.ae.providers.wafeq.reconcile.reconcile_all",
         ],
     }
 }
