@@ -92,10 +92,13 @@ def _marmin_sales_payment_means(doc):
         }
 
         if payment_code in ["48", "55", "57"]:
+            # Same optional invoice fields the Flick adapter reads. The
+            # placeholders apply only when a site has not defined them.
+            last_4 = "".join(ch for ch in str(doc.get("card_last_4_digits") or "") if ch.isdigit())[-4:]
             payment_means_entry["card_account"] = {
-                "primary_account_number_id": "XXXXXXXXXXXX1234",
-                "network_id": "VISA",
-                "holder_name": doc.customer,
+                "primary_account_number_id": "XXXXXXXXXXXX" + (last_4 or "1234"),
+                "network_id": doc.get("card_network") or "VISA",
+                "holder_name": doc.get("card_holder_name") or doc.customer,
             }
 
         payment_means_list.append(payment_means_entry)
@@ -297,24 +300,22 @@ class MarminAdapter(BaseAdapter):
         except Exception:
             pass
 
-        haystack = " ".join(
-            f"{e.get('event') or ''} {e.get('message') or ''}"
-            for e in events
-            if isinstance(e, dict)
-        ).lower()
-
-        if any(k in haystack for k in ("fail", "reject", "error", "invalid")):
-            return "failed"
-
-        # Confirmed case: the FTA (C5) sent back a Message Level Status.
-        if "mls_received_from_c5" in haystack or "received mls from c5" in haystack:
-            return "reported"
-
-    
-        if "to_c5" in haystack or "to c5" in haystack:
-            return "pending"
-
-        return "not reported"
+        # The log keeps every attempt, so an early transient failure stays in
+        # it after a retry succeeds. Let the latest decisive event decide
+        # instead of letting any past failure win.
+        status = None
+        for e in events:
+            if not isinstance(e, dict):
+                continue
+            text = f"{e.get('event') or ''} {e.get('message') or ''}".lower()
+            if any(k in text for k in ("fail", "reject", "error", "invalid")):
+                status = "failed"
+            # Confirmed case: the FTA (C5) sent back a Message Level Status.
+            elif "mls_received_from_c5" in text or "received mls from c5" in text:
+                status = "reported"
+            elif ("to_c5" in text or "to c5" in text) and status != "reported":
+                status = "pending"
+        return status or "not reported"
 
     def get_document_xml(self, doctype, doc):
         """GET /api/sales-invoices/{id}/xml - confirmed docs page """
