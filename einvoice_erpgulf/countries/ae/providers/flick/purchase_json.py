@@ -264,13 +264,17 @@ def get_invoice_notes(sales_invoice_doc):
     """
     IBT-022 / ibr-160-ae compliant Invoice Note resolver
     """
-   frequency_code = sales_invoice_doc.custom_frequency_billing_code_list
+    frequency_code = sales_invoice_doc.custom_frequency_billing_code_list
     invoice_note = (sales_invoice_doc.get("custom_invoice_note") or "").strip()
+
     if sales_invoice_doc.is_return and invoice_note.lower() in ("", "tax invoice", "tax invoice reporting"):
         invoice_note = "Credit Note"
-    if frequency_code == "OTH" and not invoice_note:        frappe.throw(_(
-            "Invoice Note (IBT-022) is mandatory when Frequency of Billing is 'OTH'"
-        ))
+
+    if frequency_code == "OTH" and not invoice_note:
+        frappe.throw(
+            _("Invoice Note (IBT-022) is mandatory when Frequency of Billing is 'OTH'")
+        )
+
     return invoice_note
 
 def get_issue_time(sales_invoice_doc):
